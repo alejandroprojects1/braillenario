@@ -76,7 +76,7 @@ export const bolha=r=>{const m=new T.Mesh(new T.SphereGeometry(r,32,24),SABAO);r
 function premioBolha(){const o=new T.Group(),t=funde(tampinha('azul','leve'));t.scale.setScalar(.5);t.rotation.x=.9;o.add(t,bolha(.8));return o}
 export function aviao(){const g=new T.BufferGeometry(),n=[0,0,-2.7],P=(...a)=>a.flat(),v=[];for(const l of[-1,1]){const as=[2.1*l,.42,1.5],m=[.2*l,.12,1.5],q=[0,-.75,1.35];v.push(...P(n,as,m),...P(n,m,q))}g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Array(24).fill(0),2));g.computeVertexNormals();const m=malha(g,new T.MeshStandardMaterial({color:0xffffff,roughness:.8,side:T.DoubleSide,flatShading:true}));return m}
 // alt: pular acima disso; meio: metade do comprimento na pista
-export const OBST={lapis:{faz:()=>lapis(8.3),alt:.75,meio:.35,larga:true},borracha:{faz:borracha,alt:.72,meio:.5},livros:{faz:()=>livros(4),alt:2.5,meio:.75},copo:{faz:copo,alt:2.9,meio:.7},gude:{faz:gude,alt:1.7,meio:.7,anda:7},papel:{faz:papel,alt:9,meio:.6,quica:true},buraco:{faz:()=>new T.Group,alt:.3,meio:.5,larga:true,cai:true},rampa:{faz:rampa,rampa:true},ima:{faz:ima,pega:true},bolha:{faz:premioBolha,pega:true}};
+export const OBST={lapis:{faz:()=>lapis(8.3),alt:.75,meio:.35,larga:true},borracha:{faz:borracha,alt:.72,meio:.5},livros:{faz:()=>livros(4),alt:2.5,meio:.75},copo:{faz:copo,alt:2.9,meio:.7},gude:{faz:gude,alt:1.7,meio:.7,anda:7},papel:{faz:papel,alt:9,meio:.6,quica:true},buraco:{faz:()=>new T.Group,alt:.3,meio:.5,larga:true,cai:true},rampa:{faz:rampa,rampa:true},ima:{faz:ima,pega:true},bolha:{faz:premioBolha,pega:true},turbo:{faz:pilhaTurbo,pega:true},tinta:{faz:poca,poca:true}};
 
 /* ---- Bincarro: capô é uma tampa fechada (1), a cabine é uma tampa oca (0), quatro tampas são as rodas e uma tampinha dirige ---- */
 export function bincarro(){const o=new T.Group(),fixo=new T.Group(),poe=(p,c,tipo,s,x,y,z,rx=0,rz=0)=>{const t=tampinha(c,tipo);t.scale.setScalar(s);t.position.set(x,y,z);t.rotation.set(rx,0,rz);p.add(t);return t};
@@ -91,15 +91,15 @@ export function bincarro(){const o=new T.Group(),fixo=new T.Group(),poe=(p,c,tip
 /* ---- trechos da pista. O começo fica em z=0 e o fim em z=-comprimento ---- */
 export const TRECHO=72,PRANCHA=1.5,FUNDO=-14,NERVURA=9;
 // na faixa da ponte o chão e a pista somem; na faixa do túnel a pista escurece, com um clarão embaixo de cada arco
-export const ZONA={uG:{value:new T.Vector2(-1e6,-1e6)},uT:{value:new T.Vector2(-1e6,-1e6)}};
-export function zona(m){m.onBeforeCompile=s=>{Object.assign(s.uniforms,ZONA);s.uniforms.uLad=LAD;s.vertexShader='varying float vWZ,vWX;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+export const ZONA={uG:{value:new T.Vector2(-1e6,-1e6)},uT:{value:new T.Vector2(-1e6,-1e6)},uD:{value:new T.Vector2(-1e6,-1e6)}}; // uD: onde a pista se divide, some só o piso do meio
+export function zona(m,piso){m.onBeforeCompile=s=>{Object.assign(s.uniforms,ZONA);s.uniforms.uLad=LAD;s.vertexShader='varying float vWZ,vWX;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 vec4 wz_=vec4(transformed,1.);
 #ifdef USE_INSTANCING
 wz_=instanceMatrix*wz_;
 #endif
-wz_=modelMatrix*wz_;vWZ=wz_.z;vWX=wz_.x;`);s.fragmentShader='varying float vWZ,vWX;uniform vec2 uG,uT;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-if(vWZ<uG.x&&vWZ>uG.y)discard;
-{float t_=smoothstep(0.,3.,uT.x-vWZ)*smoothstep(0.,3.,vWZ-uT.y)*step(abs(vWX),9.3),b_=.5+.5*cos((uT.x-vWZ)*${(Math.PI*2/NERVURA).toFixed(5)});diffuseColor.rgb*=mix(vec3(1.),vec3(.46,.44,.52)+vec3(.6,.5,.34)*b_*b_,t_);}`)};m.customProgramCacheKey=()=>'zona';return m}
+wz_=modelMatrix*wz_;vWZ=wz_.z;vWX=wz_.x;`);s.fragmentShader='varying float vWZ,vWX;uniform vec2 uG,uT,uD;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+if(vWZ<uG.x&&vWZ>uG.y)discard;${piso?'if(vWZ<uD.x&&vWZ>uD.y)discard;':''}
+{float t_=smoothstep(0.,3.,uT.x-vWZ)*smoothstep(0.,3.,vWZ-uT.y)*step(abs(vWX),9.3),b_=.5+.5*cos((uT.x-vWZ)*${(Math.PI*2/NERVURA).toFixed(5)});diffuseColor.rgb*=mix(vec3(1.),vec3(.46,.44,.52)+vec3(.6,.5,.34)*b_*b_,t_);}`)};m.customProgramCacheKey=()=>'zona'+!!piso;return m}
 const TA=9.3,TB=12.6,TY=-.75;
 export function tunel(celas){const o=new T.Group(),L=TRECHO,nz=36,na=14;
  // paredes: palavras em braille acesas, na ordem certa para quem olha cada lado
@@ -128,6 +128,33 @@ export function ponte(){const o=new T.Group(),L=TRECHO,n=L/PRANCHA,O=new T.Objec
  const N=230,tc=new T.CylinderGeometry(1,1,.8,16),tm=new T.InstancedMesh(tc,new T.MeshStandardMaterial({roughness:.35}),N);let r=11;const R=()=>(r=r*16807%2147483647)/2147483647;for(let i=0;i<N;i++){const x=(R()-.5)*76;O.position.set(x,FUNDO+.5+R()*.8,-2-R()*(L-4));O.rotation.set((R()-.5)*.9,0,(R()-.5)*.9);O.scale.setScalar(1.2+R()*1.3);O.updateMatrix();tm.setMatrixAt(i,O.matrix);tm.setColorAt(i,i%5?M[NOMES[i%4]].color:M.branco.color)}o.add(tm);
  o.traverse(x=>x.frustumCulled=false);return o}
 
+/* ---- loop: roda de palitos coloridos. Os palitos se montam na frente do carro e se soltam atrás dele ---- */
+export const RAIO=9,NP_LOOP=40;
+export function loop(){const o=new T.Group(),C=[0x1266e3,0xf7b500,0xdf2a22,0x139a58].map(c=>new T.Color(c)),pal=new T.InstancedMesh(new RoundedBoxGeometry(8.6,.26,Math.PI*2*RAIO/NP_LOOP-.14,1,.1),new T.MeshStandardMaterial({roughness:.5}),NP_LOOP);pal.castShadow=pal.receiveShadow=true;o.add(pal);
+ const mo=[[GEO.leve,M.amar],[D1,adesivos()[1]],[D0,adesivos()[0]]].map(([g,m])=>{const x=new T.InstancedMesh(g,m,14);o.add(x);return x}),f=new T.Group();
+ for(const l of[-1,1])f.add(malha(new T.TorusGeometry(RAIO+.1,.2,10,72).rotateY(Math.PI/2).translate(l*4.55,RAIO,0),M.branco),malha(new T.CylinderGeometry(.5,.5,RAIO+3,6),M.lapis,l*5.4,(RAIO+3)/2-1.2,0),malha(new T.CylinderGeometry(.52,.52,.5,18),M.metal,l*5.4,RAIO+2,0),malha(new T.CylinderGeometry(.49,.49,.6,18),M.rosa,l*5.4,RAIO+2.5,0));o.add(funde(f));
+ const Q=new T.Object3D,li=(v)=>Math.max(0,Math.min(1,v)),G=Math.PI/180;for(let i=0;i<NP_LOOP;i++)pal.setColorAt(i,C[i%4]);
+ // t: ângulo já percorrido; x: pista do carro
+ o.userData.roda=(t,tempo)=>{for(let i=0;i<NP_LOOP;i++){const a=(i+.5)/NP_LOOP*Math.PI*2,g=a/G,tg=t/G,nasce=g>235?li((tg-(g-165))/55):1,cai=li((tg-(g+115))/60),e=nasce*(1-cai),r=RAIO+.14+(1-nasce)*5+cai*6;Q.position.set((1-e)*(i%2?3:-3),RAIO-r*Math.cos(a),-r*Math.sin(a));Q.rotation.set(a,0,(1-e)*(i%2?2:-2));Q.scale.setScalar(Math.max(e,.0001));Q.updateMatrix();pal.setMatrixAt(i,Q.matrix)}pal.instanceMatrix.needsUpdate=true;
+  for(let i=0;i<14;i++){const a=(28+i*23.5)*G,r=RAIO-.95,v=a>t+.05?1:0;Q.position.set(0,RAIO-r*Math.cos(a),-r*Math.sin(a));Q.rotation.set(Math.PI/2+a,tempo*4+i,0);Q.scale.setScalar(v?.42:.0001);Q.updateMatrix();for(const m of mo)m.setMatrixAt(i,Q.matrix)}for(const m of mo)m.instanceMatrix.needsUpdate=true};
+ o.userData.roda(0,0);o.traverse(x=>x.frustumCulled=false);return o}
+/* ---- pista que se divide em duas e depois se junta ---- */
+export const DIVIDE=104,ABRE=7.4;const ss=(a,b,x)=>{const q=Math.max(0,Math.min(1,(x-a)/(b-a)));return q*q*(3-2*q)};
+export const abertura=u=>ABRE*ss(12,42,u)*(1-ss(66,96,u));
+export function divisa(mapa,bump){const o=new T.Group(),m=new T.MeshStandardMaterial({map:mapa,bumpMap:bump,bumpScale:.7,roughness:.6}),mb=new T.MeshStandardMaterial({color:0xe2b67c,roughness:.6,map:mapa}),ri=new T.MeshBasicMaterial({color:0x7a4a1c,transparent:true,opacity:.42,depthWrite:false}),U0=11,U1=97,n=86;
+ // tira que acompanha a curva: x fixo em relação ao centro do ramo, largura w, do alto y até base
+ const tira=(l,x,w,y,base,mat,vale=()=>true)=>{const p=[],uv=[],ix=[];for(let i=0;i<=n;i++){const u=U0+(U1-U0)*i/n,c=l*abertura(u)+x;p.push(c-w/2,base,-u,c-w/2,y,-u,c+w/2,y,-u,c+w/2,base,-u);for(const k of[0,.02,w/6.07+.02,w/6.07+.04])uv.push(k,u/7)}for(let i=0;i<n;i++){const u=U0+(U1-U0)*(i+.5)/n;if(!vale(u))continue;for(let k=0;k<3;k++){const a=i*4+k,b=a+4;ix.push(a,a+1,b,a+1,b+1,b)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();const q=new T.Mesh(g.toNonIndexed(),mat);q.geometry.computeVertexNormals();q.receiveShadow=true;q.castShadow=mat===mb;return q};
+ for(const l of[-1,1]){o.add(tira(l,0,8.5,l>0?0:-.012,-.7,m),tira(l,l*4.47,.5,.25,-.75,mb),tira(l,-l*4.47,.5,.25,-.75,mb,u=>abertura(u)>4.75));for(const x of[-.5,.5])o.add(tira(l,x*2.55,.1,.014,.013,ri,u=>abertura(u)>4.3))}
+ const f=new T.Group();for(const[z,e]of[[46,1.05],[54,1.3],[62,1.05]]){const g=pilha();g.scale.setScalar(e);g.position.set(0,-.75,-z);f.add(g)}o.add(funde(f));
+ // portal com as duas respostas
+ const P=new T.Group(),q=new T.Group();for(const x of[-5.9,5.9])q.add(malha(new T.CylinderGeometry(.2,.24,8.6,16),M.branco,x,3.4,0));q.add(malha(caixa(12.4,.4,.3,.12),M.branco,0,7.75,-.1));for(const l of[-1,1])q.add(malha(caixa(3.5,4.3,.3,.3),M.branco,l*2.95,5.4,.05));P.add(funde(q));P.position.z=-8;o.add(P);o.userData.portal=P;o.userData.cs=[];
+ o.userData.poe=(a,b)=>{for(const c of o.userData.cs){P.remove(c);c.traverse(x=>x.userData.solta&&x.userData.solta())}o.userData.cs=[a,b].map((bits,i)=>{const c=celaFixa(bits,.6,1.42,1.32,'',i*5);c.position.set(i?2.95:-2.95,5.4,.5);c.traverse(x=>x.frustumCulled=false);P.add(c);return c})};
+ o.traverse(x=>x.frustumCulled=false);return o}
+/* ---- tinta, turbo ---- */
+export const TINTA=[0xff4f8b,0x7a4be0,0x12b5a6].map(c=>new T.Color(c));let nt=0;
+function poca(){const g=new T.Group(),i=nt++%3,t=tela(256,256,(c,w)=>{c.fillStyle='#fff';const n=11,R=k=>78+26*Math.sin(k*2.4+i*2)+12*Math.sin(k*5.1);c.beginPath();for(let k=0;k<=n;k++){const a=k/n*6.283,b=(k+.5)/n*6.283,r=R(k%n),x=w/2+Math.cos(a)*r,y=w/2+Math.sin(a)*r;k?c.quadraticCurveTo(w/2+Math.cos(a-.285)*r*1.2,w/2+Math.sin(a-.285)*r*1.2,x,y):c.moveTo(x,y)}c.fill();for(const[x,y,r]of[[30,60,11],[226,84,14],[206,222,12],[44,214,16]]){c.beginPath();c.arc(x,y,r,0,7);c.fill()}}),m=new T.MeshPhysicalMaterial({color:TINTA[i],alphaMap:null,map:t,transparent:true,roughness:.08,clearcoat:1,depthWrite:false}),q=new T.Mesh(new T.PlaneGeometry(2.9,4.2,1,4).rotateX(-Math.PI/2),m);q.position.y=.035;q.receiveShadow=true;g.add(q);return g}
+function pilhaTurbo(){const o=new T.Group(),g=new T.Group();g.add(malha(new T.CylinderGeometry(.42,.42,1,24),mat(0x14161b,{roughness:.35})),malha(new T.CylinderGeometry(.425,.425,.36,24),mat(0xff8a1f,{roughness:.35}),0,.33),malha(new T.CylinderGeometry(.16,.16,.16,16),M.metal,0,.58));const s=new T.Shape([[.1,.5],[-.3,-.06],[-.04,-.06],[-.12,-.5],[.3,.1],[.04,.1]].map(a=>new T.Vector2(...a)));for(const l of[0,Math.PI]){const r=malha(new T.ExtrudeGeometry(s,{depth:.06,bevelEnabled:false}),mat(0xffd75e,{roughness:.4}));r.scale.setScalar(.72);r.rotation.y=l;r.position.set(0,-.14,l?-.4:.4);g.add(r)}g.rotation.z=-.3;g.scale.setScalar(1.05);o.add(funde(g));return o}
+export function chama(){const g=new T.Group();for(const l of[-1,1])for(const[r,h,c]of[[.24,1.5,0xff7a1a],[.13,1,0xffe680]]){const m=new T.Mesh(new T.ConeGeometry(r,h,14).rotateX(Math.PI/2).translate(0,0,h/2),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.92,toneMapped:false}));m.position.set(l*.5,.7,1.55);g.add(m)}return g}
 /* ---- ladeira: portal com aviso no alto e setas no piso ---- */
 export const DESCE=96,QUEDA=25;
 export function ladeira(){const o=new T.Group(),f=new T.Group();for(const l of[-1,1])f.add(malha(new T.CylinderGeometry(.42,.42,10,6),M.lapis,l*5.7,4.2,0),malha(new T.CylinderGeometry(.44,.44,.5,18),M.metal,l*5.7,9.4,0),malha(new T.CylinderGeometry(.41,.41,.6,18),M.rosa,l*5.7,9.95,0));f.add(malha(caixa(10.6,1.9,.3,.14),M.papel,0,8,0));o.add(funde(f));
