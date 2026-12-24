@@ -27,7 +27,7 @@ const AULAS=[
  obj:'Usar uma estratégia: começar pelo maior valor que cabe e ver quanto falta.',
  mat:[`Mundo 2, fases 5 a 10 (${pags(2,5,10)}), uma cópia por grupo`,'Rascunho para as contas'],
  t:[[10,'Começo','Escreva 29 no quadro. O 32 cabe? Não. O 16 cabe? Sim, faltam 13. Continue com a turma até faltar 0.'],[25,'Mão na tampinha','Fases 5 a 10. Os grupos podem dividir as fases e trocar as folhas para conferir.'],[10,'Conversa','Um grupo conta como pensou. Quem fez de outro jeito? Escrevam juntos os passos no quadro.'],[5,'Fechamento','Cada criança faz o 30 sozinha, no caderno.']],
- obs:'Diz quanto falta depois de cada tampinha. Segue os passos até faltar 0.',trava:'Escreva na folha: tenho, falta. Atualize a cada tampinha.',mais:'Um colega diz um número de 1 a 63. O outro monta sem escrever. Ou jogar a Corrida 3D (página 51).',
+ obs:'Diz quanto falta depois de cada tampinha. Segue os passos até faltar 0.',trava:'Escreva na folha: tenho, falta. Atualize a cada tampinha.',mais:'Um colega diz um número de 1 a 63. O outro monta sem escrever. Ou jogar Bincarro (página 51).',
  fig:()=>solta('n',{h:88,tampas:1,topo:29,m:2}),leg:'16 + 8 + 4 + 1 = 29. É a letra N.'},
 {m:3,nome:'Mensagem secreta',perg:'Quem recebe consegue ler?',fases:'Mundo 3, fases 1 a 5 e 8',
  obj:'Decifrar palavras inteiras a partir de números e explicar por que os dois lados precisam do mesmo código.',
@@ -50,7 +50,7 @@ const AULAS=[
 {m:0,nome:'Mostra e avaliação',perg:'O que as tampinhas têm a ver com computador?',fases:'Todas as fases que faltam',
  obj:'Explicar o código para outras pessoas e mostrar o que aprendeu.',
  mat:['Mensagens da aula 7 e tampinhas','Mapa Nossas fases (página 5)','Se puder, convide alguém que lê braille ou o professor do AEE'],
- t:[[10,'Montar','Cada grupo prepara uma mesa com uma mensagem, o alfabeto e as tampinhas.'],[20,'Mostra','Metade apresenta e metade visita, depois trocam. Se houver celular, uma mesa fica com a Corrida 3D (página 51). O visitante monta uma letra com a ajuda do grupo.'],[10,'Sozinho','Cada criança recebe o número 14. Monta, escreve em 0 e 1 e acha a letra: S, 001110.'],[10,'Roda','O braille de verdade é pequeno, em relevo, e lido com o dedo. O que o nosso braille gigante mostra? O que ele não mostra?']],
+ t:[[10,'Montar','Cada grupo prepara uma mesa com uma mensagem, o alfabeto e as tampinhas.'],[20,'Mostra','Metade apresenta e metade visita, depois trocam. Se houver celular, uma mesa fica com o jogo Bincarro (página 51). O visitante monta uma letra com a ajuda do grupo.'],[10,'Sozinho','Cada criança recebe o número 14. Monta, escreve em 0 e 1 e acha a letra: S, 001110.'],[10,'Roda','O braille de verdade é pequeno, em relevo, e lido com o dedo. O que o nosso braille gigante mostra? O que ele não mostra?']],
  obs:'Use a tabela da próxima página. Olhe a atividade do 14 e a explicação na mesa.',trava:'Deixe a criança explicar com as tampinhas, sem escrever.',mais:'Fazer um cartaz com o nome da turma em 0 e 1.',
  fig:()=>solta('s',{h:88,tampas:1,topo:14}),leg:()=>`14 = 8 + 4 + 2. É a letra S: ${bits('s')}.`}];
 AULAS.forEach((a,i)=>{const s=a.t.reduce((s,x)=>s+x[0],0);if(s!==50)throw new Error(`aula ${i+1} soma ${s} minutos`)});
