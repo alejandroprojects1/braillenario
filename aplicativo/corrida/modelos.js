@@ -22,7 +22,7 @@ function corpo(seg,riscos){const k=1/1.4,h=1.22;const P=[[.01,0],[1.204,0],[1.30
  if(riscos)for(let i=0;i<a.count;i++){const l=i%n;if(l<4||l>6)continue;const x=a.getX(i),z=a.getZ(i),t=Math.pow(.5+.5*Math.cos(Math.atan2(z,x)*riscos),1.4),r=Math.hypot(x,z),q=(r-.042*t)/r;a.setX(i,x*q);a.setZ(i,z*q)}
  g.computeVertexNormals();const N=g.attributes.normal; // costura do torno
  for(let l=0;l<n;l++){const f=seg*n+l;N.setXYZ(f,N.getX(l),N.getY(l),N.getZ(l))}return g}
-const GEO={fina:corpo(288,72),media:corpo(160,40),leve:corpo(40,0),roda:corpo(80,20)},DISCO=new T.CircleGeometry(.755,40);
+const GEO={fina:corpo(288,72),media:corpo(160,40),leve:corpo(40,0),roda:corpo(60,20),mini:corpo(20,0)},DISCO=new T.CircleGeometry(.755,40);
 export const fonte=(px,p=800)=>`${p} ${px}px Gabarito`;
 export function tela(w,h,des){const c=document.createElement('canvas');c.width=w;c.height=h;des(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
 let ADES;const adesivos=()=>ADES||(ADES=[0,1].map(b=>new T.MeshStandardMaterial({roughness:.65,map:tela(256,256,(g,w)=>{g.fillStyle='#fdfdfb';g.fillRect(0,0,w,w);g.fillStyle='#14161b';if(b){g.beginPath();g.moveTo(108,64);g.lineTo(154,64);g.lineTo(154,196);g.lineTo(108,196);g.lineTo(108,108);g.lineTo(74,122);g.lineTo(74,86);g.fill()}else{g.lineWidth=27;g.strokeStyle='#14161b';g.beginPath();g.ellipse(128,130,41,56,0,0,7);g.stroke()}})})));
@@ -72,7 +72,7 @@ export const bolha=r=>{const m=new T.Mesh(new T.SphereGeometry(r,32,24),SABAO);r
 function premioBolha(){const o=new T.Group(),t=funde(tampinha('azul','leve'));t.scale.setScalar(.5);t.rotation.x=.9;o.add(t,bolha(.8));return o}
 export function aviao(){const g=new T.BufferGeometry(),n=[0,0,-2.7],P=(...a)=>a.flat(),v=[];for(const l of[-1,1]){const as=[2.1*l,.42,1.5],m=[.2*l,.12,1.5],q=[0,-.75,1.35];v.push(...P(n,as,m),...P(n,m,q))}g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Array(24).fill(0),2));g.computeVertexNormals();const m=malha(g,new T.MeshStandardMaterial({color:0xffffff,roughness:.8,side:T.DoubleSide,flatShading:true}));return m}
 // alt: pular acima disso; meio: metade do comprimento na pista
-export const OBST={lapis:{faz:()=>lapis(8.3),alt:.75,meio:.35,larga:true},borracha:{faz:borracha,alt:.72,meio:.5},livros:{faz:()=>livros(4),alt:2.5,meio:.75},copo:{faz:copo,alt:2.9,meio:.7},gude:{faz:gude,alt:1.7,meio:.7,anda:7},papel:{faz:papel,alt:9,meio:.6,quica:true},rampa:{faz:rampa,rampa:true},ima:{faz:ima,pega:true},bolha:{faz:premioBolha,pega:true}};
+export const OBST={lapis:{faz:()=>lapis(8.3),alt:.75,meio:.35,larga:true},borracha:{faz:borracha,alt:.72,meio:.5},livros:{faz:()=>livros(4),alt:2.5,meio:.75},copo:{faz:copo,alt:2.9,meio:.7},gude:{faz:gude,alt:1.7,meio:.7,anda:7},papel:{faz:papel,alt:9,meio:.6,quica:true},buraco:{faz:()=>new T.Group,alt:.3,meio:.5,larga:true,cai:true},rampa:{faz:rampa,rampa:true},ima:{faz:ima,pega:true},bolha:{faz:premioBolha,pega:true}};
 
 /* ---- Bincarro: capô é uma tampa fechada (1), a cabine é uma tampa oca (0), quatro tampas são as rodas e uma tampinha dirige ---- */
 export function bincarro(){const o=new T.Group(),fixo=new T.Group(),poe=(p,c,tipo,s,x,y,z,rx=0,rz=0)=>{const t=tampinha(c,tipo);t.scale.setScalar(s);t.position.set(x,y,z);t.rotation.set(rx,0,rz);p.add(t);return t};
@@ -84,6 +84,46 @@ export function bincarro(){const o=new T.Group(),fixo=new T.Group(),poe=(p,c,tip
  const rodas=[],eixos=[];for(const z of[-.74,.74])for(const l of[-1,1]){const e=new T.Group(),r=new T.Group();e.position.set(l*.98,.5,z);poe(r,'azul','roda',.5,0,0,0,0,-l*Math.PI/2);e.add(r);o.add(e);rodas.push(r);if(z<0)eixos.push(e)}
  const banco=new T.Group(),piloto=tampinha('amar','media');piloto.scale.setScalar(.6);banco.position.set(0,1.42,.62);banco.rotation.x=1.05;banco.add(piloto);o.add(funde(fixo),banco);o.traverse(m=>m.frustumCulled=false);Object.assign(o.userData,{rodas,eixos,banco,piloto});return o}
 
+/* ---- trechos da pista. O começo fica em z=0 e o fim em z=-comprimento ---- */
+export const TRECHO=72,PRANCHA=1.5,FUNDO=-14,NERVURA=9;
+// na faixa da ponte o chão e a pista somem; na faixa do túnel a pista escurece, com um clarão embaixo de cada arco
+export const ZONA={uG:{value:new T.Vector2(-1e6,-1e6)},uT:{value:new T.Vector2(-1e6,-1e6)}};
+export function zona(m){m.onBeforeCompile=s=>{Object.assign(s.uniforms,ZONA);s.vertexShader='varying float vWZ,vWX;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+vec4 wz_=vec4(transformed,1.);
+#ifdef USE_INSTANCING
+wz_=instanceMatrix*wz_;
+#endif
+wz_=modelMatrix*wz_;vWZ=wz_.z;vWX=wz_.x;`);s.fragmentShader='varying float vWZ,vWX;uniform vec2 uG,uT;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+if(vWZ<uG.x&&vWZ>uG.y)discard;
+{float t_=smoothstep(0.,3.,uT.x-vWZ)*smoothstep(0.,3.,vWZ-uT.y)*step(abs(vWX),9.3),b_=.5+.5*cos((uT.x-vWZ)*${(Math.PI*2/NERVURA).toFixed(5)});diffuseColor.rgb*=mix(vec3(1.),vec3(.46,.44,.52)+vec3(.6,.5,.34)*b_*b_,t_);}`)};m.customProgramCacheKey=()=>'zona';return m}
+const TA=9.3,TB=12.6,TY=-.75;
+export function tunel(celas){const o=new T.Group(),L=TRECHO,nz=36,na=14;
+ // paredes: palavras em braille acesas, na ordem certa para quem olha cada lado
+ const mapa=tela(1024,1024,(g,w)=>{g.fillStyle='#262d45';g.fillRect(0,0,w,w);const q=['#ffd75e','#ff8f7d','#7fe0a8','#8fc0ff'],u=w/18;celas.forEach((b,i)=>b.forEach((v,k)=>{const x=(i+.5)*w/4+((k/3|0)-.5)*2.1*u,y=w*.6+(k%3-1)*2.1*u;g.fillStyle=v?q[i]:'#465070';if(v){g.shadowColor=q[i];g.shadowBlur=34}g.beginPath();g.arc(x,y,(v?.74:.2)*u,0,7);g.fill();g.shadowBlur=0}))});mapa.wrapS=T.RepeatWrapping;
+ for(const l of[-1,1]){const p=[],uv=[],ix=[];for(let i=0;i<=nz;i++)for(let j=0;j<=na;j++){const a=j/na*Math.PI/2,z=-i/nz*L;p.push(l*TA*Math.cos(a),TY+TB*Math.sin(a),z);uv.push(l<0?-z/18:z/18,j/na)}for(let i=0;i<nz;i++)for(let j=0;j<na;j++){const a=i*(na+1)+j,b=a+na+1;ix.push(a,b,a+1,b,b+1,a+1)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);o.add(new T.Mesh(g,new T.MeshBasicMaterial({map:mapa,side:T.DoubleSide,toneMapped:false})))}
+ // arcos de luz
+ const arco=new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:25},(_,i)=>{const a=i/24*Math.PI;return new T.Vector3((TA-.12)*Math.cos(a),TY+(TB-.12)*Math.sin(a),0)})),48,.13,6),luz=new T.InstancedMesh(arco,new T.MeshBasicMaterial({color:0xffedc2,toneMapped:false}),L/NERVURA+1),m=new T.Matrix4();for(let i=0;i<=L/NERVURA;i++)luz.setMatrixAt(i,m.makeTranslation(0,0,-i*NERVURA));o.add(luz);
+ // portais: um arco de tampinhas, alternando 1 e 0
+ const n=17,O=new T.Object3D,P=[[GEO.mini,CORPO],[D1,adesivos()[1]],[D0,adesivos()[0]]].map(([g,q])=>{const x=new T.InstancedMesh(g,q,n*2);o.add(x);return x});
+ for(let e=0;e<2;e++)for(let i=0;i<n;i++){const a=(i+.35)/(n-.3)*Math.PI;O.position.set((TA+.5)*Math.cos(a),TY+(TB+.5)*Math.sin(a),e?-L-.3:.3);O.rotation.set(Math.PI/2+(i%2?Math.PI:0),0,0);O.scale.setScalar(1.12);O.updateMatrix();for(const q of P)q.setMatrixAt(e*n+i,O.matrix);P[0].setColorAt(e*n+i,M[NOMES[i%4]].color)}
+ o.traverse(x=>x.frustumCulled=false);return o}
+export function ponte(){const o=new T.Group(),L=TRECHO,n=L/PRANCHA,O=new T.Object3D;
+ // palitos de picolé: são o próprio piso. Os riscos marcam as três pistas
+ const cor=(g,c)=>{g=g.index?g.toNonIndexed():g;const q=new T.Color(c),a=new Float32Array(g.attributes.position.count*3);for(let i=0;i<a.length;i+=3)q.toArray(a,i);g.setAttribute('color',new T.BufferAttribute(a,3));return g},pg=mergeGeometries([cor(new RoundedBoxGeometry(9.7,.24,PRANCHA-.13,1,.08),0xffffff),...[-.5,.5].map(x=>cor(new T.BoxGeometry(.12,.02,PRANCHA-.2).translate(x*2.55,.121,0),0x9a6a3a))]);
+ const pal=new T.InstancedMesh(pg,new T.MeshStandardMaterial({vertexColors:true,roughness:.75}),n);pal.receiveShadow=true;pal.castShadow=false;o.add(pal);const c=new T.Color;
+ const buraco=(i,some)=>{O.position.set(0,-.11,-(i+.5)*PRANCHA);O.scale.setScalar(some?0:1);O.updateMatrix();pal.setMatrixAt(i,O.matrix);pal.instanceMatrix.needsUpdate=true},pinta=(i,k)=>{pal.setColorAt(i,c.set(k));pal.instanceColor.needsUpdate=true};
+ o.userData.inteira=()=>{for(let i=0;i<n;i++){buraco(i,0);pinta(i,[0xf0cf9f,0xe6bf8a,0xf5d9ae][i*7%3])}};o.userData.fura=k=>{buraco(k-1,1);buraco(k,1);for(const i of[k-2,k+1])if(i>=0&&i<n)pinta(i,0xffc21f)};o.userData.inteira();
+ // torres de lápis, travessa de régua, cabos de barbante
+ const fixo=new T.Group(),alt=12.2-FUNDO,Z1=12,Z2=L-12,TOPO=11.3,cabo=z=>z<Z1?.2+(TOPO-.2)*Math.pow(z/Z1,1.25):z>Z2?.2+(TOPO-.2)*Math.pow((L-z)/Z1,1.25):2.4+(TOPO-2.4)*((z-L/2)/(L/2-Z1))**2,corda=new T.MeshStandardMaterial({color:0xfdf3df,roughness:.9}),fio=new T.CylinderGeometry(.045,.045,1,5),fios=[];
+ for(const l of[-1,1]){for(const z of[Z1,Z2])fixo.add(malha(new T.CylinderGeometry(.6,.6,alt,6),M.lapis,l*5.75,FUNDO+alt/2,-z),malha(new T.CylinderGeometry(.62,.62,.6,20),M.metal,l*5.75,12.5,-z),malha(new T.CylinderGeometry(.58,.58,.7,20),M.rosa,l*5.75,13.1,-z));
+  fixo.add(malha(new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:49},(_,i)=>new T.Vector3(l*5.2,cabo(i/48*L),-i/48*L))),96,.1,6),corda));for(let z=3;z<L;z+=3)fios.push([l*5.2,z,cabo(z)])}
+ for(const z of[Z1,Z2])fixo.add(malha(caixa(12.4,.8,.3,.12),CAPAS[1],0,11.5,-z+.6));o.add(funde(fixo));
+ const F=new T.InstancedMesh(fio,corda,fios.length);fios.forEach(([x,z,y],i)=>{O.position.set(x*.96,y/2,-z);O.scale.set(1,y,1);O.rotation.set(0,0,0);O.updateMatrix();F.setMatrixAt(i,O.matrix)});F.castShadow=true;o.add(F);
+ // vale cheio de tampinhas
+ const vm=new T.MeshStandardMaterial({roughness:.6}),fg=new T.PlaneGeometry(320,L,4,40).rotateX(-Math.PI/2).translate(0,FUNDO,-L/2);o.add(new T.Mesh(fg,vm),new T.Mesh(new T.PlaneGeometry(320,-FUNDO-.75,1,2).translate(0,(FUNDO-.75)/2,-L),vm));o.userData.vale=vm;
+ const N=230,tc=new T.CylinderGeometry(1,1,.8,16),tm=new T.InstancedMesh(tc,new T.MeshStandardMaterial({roughness:.35}),N);let r=11;const R=()=>(r=r*16807%2147483647)/2147483647;for(let i=0;i<N;i++){const x=(R()-.5)*76;O.position.set(x,FUNDO+.5+R()*.8,-2-R()*(L-4));O.rotation.set((R()-.5)*.9,0,(R()-.5)*.9);O.scale.setScalar(1.2+R()*1.3);O.updateMatrix();tm.setMatrixAt(i,O.matrix);tm.setColorAt(i,i%5?M[NOMES[i%4]].color:M.branco.color)}o.add(tm);
+ o.traverse(x=>x.frustumCulled=false);return o}
+
 /* ---- enfeites ao lado da pista ---- */
 function garrafa(){const g=new T.Group(),p=new T.LatheGeometry([[.01,0],[1.1,0],[1.3,.2],[1.3,1.6],[1.18,1.8],[1.3,2],[1.3,3.6],[1.18,3.8],[1.3,4],[1.25,4.9],[.95,5.8],[.55,6.5],[.5,6.8]].map(a=>new T.Vector2(...a)),40);const v=new T.Mesh(p,new T.MeshPhysicalMaterial({color:0xd8f3ff,transparent:true,opacity:.34,roughness:.05,side:T.DoubleSide,depthWrite:false}));v.castShadow=true;g.add(v,malha(new T.CylinderGeometry(1.315,1.315,1.35,40,1,true),CAPAS[1],0,2.8));const t=tampinha('verm','leve');t.scale.setScalar(.72);t.position.y=6.95;g.add(t);return g}
 const deitada=(c,b)=>{const g=new T.Group(),t=tampinha(c,'leve');t.rotation.x=b?0:Math.PI;t.position.y=H/2;g.add(t);g.scale.setScalar(2.1);return g};
@@ -92,5 +132,5 @@ function lapisEmPe(){const g=lapis(9).children[0],o=new T.Group();g.rotation.set
 function esquadro(){const s=new T.Shape([[0,0],[5,0],[0,7]].map(a=>new T.Vector2(...a)));s.holes.push(new T.Path([[.9,.9],[3.3,.9],[.9,4.3]].map(a=>new T.Vector2(...a))));const m=malha(new T.ExtrudeGeometry(s,{depth:.18,bevelEnabled:false}),new T.MeshPhysicalMaterial({color:0xf4661b,transparent:true,opacity:.72,roughness:.12}));const g=new T.Group();g.add(m);return g}
 export const ENFEITES=[garrafa,()=>deitada('amar',1),pilha,()=>{const l=livros(5);l.scale.setScalar(2);return l},()=>deitada('verm',0),lapisEmPe,()=>{const c=copo();c.scale.setScalar(2.2);return c},garrafa,()=>deitada('azul',1),esquadro,()=>{const b=borracha();b.scale.setScalar(2.2);return b},()=>deitada('verde',0),pilha,()=>deitada('azul',0)];
 // cada obstáculo tem 3 moldes e o resto é cópia que divide a mesma forma: sem isso a memória cresce a cada fileira
-for(const[n,c]of Object.entries(OBST)){const faz=c.faz,moldes=[],junta=['lapis','borracha','livros','copo'].includes(n);const nm=c.pega||c.rampa?1:3;c.faz=()=>{while(moldes.length<nm){const m=junta?funde(faz()):faz();m.userData={};moldes.push(m)}const o=moldes[Math.random()*nm|0].clone();if(c.anda)o.userData.rola=o.children[0];return o}}
+for(const[n,c]of Object.entries(OBST)){const faz=c.faz,moldes=[],junta=['lapis','borracha','livros','copo'].includes(n);const nm=c.pega||c.rampa||c.cai?1:3;c.faz=()=>{while(moldes.length<nm){const m=junta?funde(faz()):faz();m.userData={};moldes.push(m)}const o=moldes[Math.random()*nm|0].clone();if(c.anda)o.userData.rola=o.children[0];return o}}
 ENFEITES.forEach((f,i)=>{let m;ENFEITES[i]=()=>(m||(m=funde(f()))).clone()});

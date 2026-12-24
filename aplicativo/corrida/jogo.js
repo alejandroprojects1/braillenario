@@ -1,14 +1,14 @@
 import * as T from 'three';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
-import {tampinha,cela,linha,bincarro,celaFixa,letreiro,caixa,malha,fonte,tela,moedas,aviao,bolha,M,H,OBST,RAMPA,ENFEITES,CORES,CURVA,INI} from './modelos.js';
+import {zona,ZONA,tunel,ponte,TRECHO,PRANCHA,FUNDO,tampinha,cela,linha,bincarro,celaFixa,letreiro,caixa,malha,fonte,tela,moedas,aviao,bolha,M,H,OBST,RAMPA,ENFEITES,CORES,CURVA,INI} from './modelos.js';
 const D=JSON.parse(document.getElementById('fases').textContent),AL={...D.alfabeto,...D.acentos},FASES=D.fases,VAL=[1,2,4,8,16,32];
 const $=i=>document.getElementById(i),bit=(l,k)=>+AL[l].includes(k+1),seis=l=>VAL.map((_,k)=>bit(l,k)),soma=b=>b.reduce((s,v,k)=>s+(v?VAL[k]:0),0),valor=l=>soma(seis(l));
 const sorte=(a,b)=>a+Math.random()*(b-a),um=a=>a[Math.random()*a.length|0],lim=(v,a,b)=>Math.max(a,Math.min(b,v)),suave=t=>t*t*(3-2*t),chega=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt)),mistura=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const mini=l=>`<svg viewBox="0 0 8 11.5" aria-hidden="true">${seis(l).map((v,k)=>`<circle cx="${(k/3|0)*3.6+2.2}" cy="${k%3*3.6+2.1}" r="${v?1.4:.45}" fill="currentColor"${v?'':' opacity=".45"'}/>`).join('')}</svg>`;
 /* ---------- som: a mesma marimba do jogo ---------- */
-let ac=null,saida=null,som=true;try{som=localStorage.getItem('som')!=='nao'}catch(e){}
-function audio(){if(!som)return null;try{if(!ac){ac=new(window.AudioContext||webkitAudioContext);const l=ac.createDynamicsCompressor();saida=ac.createGain();saida.connect(l).connect(ac.destination)}if(ac.state!=='running')ac.resume();return ac}catch(e){return null}}
+let ac=null,saida=null,eco=null,som=true;try{som=localStorage.getItem('som')!=='nao'}catch(e){}
+function audio(){if(!som)return null;try{if(!ac){ac=new(window.AudioContext||webkitAudioContext);const l=ac.createDynamicsCompressor();saida=ac.createGain();saida.connect(l).connect(ac.destination);const d=ac.createDelay(.5),f=ac.createGain();eco=ac.createGain();d.delayTime.value=.13;f.gain.value=.38;eco.gain.value=0;saida.connect(eco).connect(d).connect(l);d.connect(f).connect(d)}if(ac.state!=='running')ac.resume();return ac}catch(e){return null}}
 function toca(f,q=0,v=.16,d=.5){const a=audio();if(!a)return;const t=a.currentTime+q;for(const[m,g,l]of[[1,1,d],[3.93,.28,d*.28],[9.1,.08,d*.1]]){const o=a.createOscillator(),n=a.createGain();o.frequency.value=f*m;n.gain.setValueAtTime(0,t);n.gain.linearRampToValueAtTime(v*g,t+.004);n.gain.exponentialRampToValueAtTime(.0001,t+l);o.connect(n).connect(saida);o.start(t);o.stop(t+l+.02)}}
 function ruido(q,v,f,d=.04,f2=f){const a=audio();if(!a)return;const n=a.sampleRate*d|0,b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n)**2;const s=a.createBufferSource(),l=a.createBiquadFilter(),g=a.createGain();s.buffer=b;l.type='bandpass';l.Q.value=1;l.frequency.setValueAtTime(f,a.currentTime+q);l.frequency.linearRampToValueAtTime(f2,a.currentTime+q+d);g.gain.value=v;s.connect(l).connect(g).connect(saida);s.start(a.currentTime+q)}
 const NOTA=[261.6,293.7,329.6,392,440,523.3],certo=()=>[783.99,1174.66].forEach((f,i)=>toca(f,i*.09,.2,.5)),errado=()=>{toca(196,0,.18,.3);toca(155.6,.13,.18,.45)};
@@ -27,20 +27,29 @@ const sol=new T.DirectionalLight(0xfff1dc,3.5);sol.castShadow=true;sol.shadow.ma
 const carrega=(u,rx,ry,srgb)=>{const t=new T.TextureLoader().load(u);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=rd.capabilities.getMaxAnisotropy();if(srgb)t.colorSpace=T.SRGBColorSpace;return t};
 const COMP=FIM+24,plano=(w,c,sx,sz)=>{const g=new T.PlaneGeometry(w,c,sx,sz);g.rotateX(-Math.PI/2);g.translate(0,0,-c/2+20);return g};
 const mad=carrega(document.getElementById('madeira').src,1.4,COMP/7,true),madB=mad.clone();madB.colorSpace=T.NoColorSpace;
-const pista=new T.Mesh(plano(LARG,COMP,2,110),new T.MeshStandardMaterial({map:mad,bumpMap:madB,bumpScale:.7,roughness:.6}));pista.receiveShadow=true;cena.add(pista);
-const borda=new T.MeshStandardMaterial({color:0xe2b67c,roughness:.6,map:mad});
+const pista=new T.Mesh(plano(LARG,COMP,2,110),zona(new T.MeshStandardMaterial({map:mad,bumpMap:madB,bumpScale:.7,roughness:.6})));pista.receiveShadow=true;cena.add(pista);
+const borda=zona(new T.MeshStandardMaterial({color:0xe2b67c,roughness:.6,map:mad}));
 for(const l of[-1,1]){const g=new T.BoxGeometry(.5,1,COMP,1,1,110);g.translate(l*(LARG/2+.22),-.25,-COMP/2+20);const m=new T.Mesh(g,borda);m.castShadow=m.receiveShadow=true;cena.add(m)}
 // sulcos entre as três pistas e emendas de trilho de brinquedo
-const sulco=new T.MeshBasicMaterial({color:0x7a4a1c,transparent:true,opacity:.42});for(const x of[-.5,.5]){const g=plano(.1,COMP,1,110);g.translate(x*PISTA,.012,0);cena.add(new T.Mesh(g,sulco))}
+const sulco=zona(new T.MeshBasicMaterial({color:0x7a4a1c,transparent:true,opacity:.42}));for(const x of[-.5,.5]){const g=plano(.1,COMP,1,110);g.translate(x*PISTA,.012,0);cena.add(new T.Mesh(g,sulco))}
 const EMENDA=9,emendas=new T.InstancedMesh(new T.PlaneGeometry(LARG,.09).rotateX(-Math.PI/2),sulco,18);emendas.frustumCulled=false;cena.add(emendas);const m4=new T.Matrix4();
 // chão colorido com pontos braille em relevo
 const pontos=tela(256,256,(g,w)=>{g.fillStyle='#777';g.fillRect(0,0,w,w);for(const[x,y,r]of[[64,64,26],[192,64,26],[64,192,26],[192,192,9]]){const q=g.createRadialGradient(x,y,1,x,y,r);q.addColorStop(0,'#fff');q.addColorStop(.6,'#ddd');q.addColorStop(1,'#777');g.fillStyle=q;g.beginPath();g.arc(x,y,r,0,7);g.fill()}});pontos.colorSpace=T.NoColorSpace;pontos.wrapS=pontos.wrapT=T.RepeatWrapping;pontos.repeat.set(320/7,COMP/7);
-const chaoM=new T.MeshStandardMaterial({bumpMap:pontos,bumpScale:5,roughness:.55}),chao=new T.Mesh(plano(320,COMP,8,110),chaoM);chao.position.y=-.75;chao.receiveShadow=true;cena.add(chao);
+const chaoM=zona(new T.MeshStandardMaterial({bumpMap:pontos,bumpScale:5,roughness:.55})),chao=new T.Mesh(plano(320,COMP,8,110),chaoM);chao.position.y=-.75;chao.receiveShadow=true;cena.add(chao);
 // céu em degradê, mais claro no horizonte
 const domo=new T.Mesh(new T.SphereGeometry(170,24,16),new T.MeshBasicMaterial({side:T.BackSide,vertexColors:true,fog:false,depthWrite:false,toneMapped:false}));domo.material.defines={RETO:''};domo.frustumCulled=false;domo.renderOrder=-1;cena.add(domo);const domoC=new T.Color;let domoU='';
 function pintaCeu(){const u=chaoCor.getHexString();if(u===domoU)return;domoU=u;const g=domo.geometry,p=g.attributes.position,velho=g.attributes.color,a=velho?velho.array:new Float32Array(p.count*3);for(let i=0;i<p.count;i++){domoC.copy(cena.background).lerp(chaoCor,lim(p.getY(i)/85,0,1)*.9);domoC.toArray(a,i*3)}if(velho)velho.needsUpdate=true;else g.setAttribute('color',new T.BufferAttribute(a,3))}
-const enfeites=[];ENFEITES.concat(ENFEITES).forEach((f,i)=>{const o=f(),l=i%2?1:-1;o.traverse(m=>m.frustumCulled=false);cena.add(o);enfeites.push({o,l,s:-14+i*(COMP/28),k:o.scale.y});poe(enfeites[i])});
-function poe(e){e.o.position.set(e.l*sorte(7.6,17),-.75,0);e.o.rotation.y=sorte(-.7,.7)}
+const TRE=[],emTrecho=(s,f=0)=>TRE.find(t=>s>t.a-f&&s<t.b+f),enfeites=[];ENFEITES.concat(ENFEITES).forEach((f,i)=>{const o=f(),l=i%2?1:-1;o.traverse(m=>m.frustumCulled=false);cena.add(o);enfeites.push({o,l,s:-14+i*(COMP/28),k:o.scale.y});poe(enfeites[i])});
+// perto do túnel os enfeites ficam do lado de fora; na ponte ficam lá embaixo, no vale
+function poe(e){const t=emTrecho(e.s,5);e.t=!!t;e.o.position.set(e.l*(t&&t.tipo==='tunel'?sorte(16,24):sorte(7.6,17)),t&&t.tipo==='ponte'&&emTrecho(e.s,-6)?FUNDO:-.75,0);if(t&&t.tipo==='ponte'&&!emTrecho(e.s,-6))e.o.position.x=e.l*30;e.o.rotation.y=sorte(-.7,.7)}
+/* ---------- túnel e ponte ---------- */
+const TUN=tunel([...'vire'].map(seis)),PON=ponte();TUN.visible=PON.visible=false;cena.add(TUN,PON);let folga=0,toco=0;
+// o trecho nasce além da neblina e chega andando. Alternam, com um descanso entre um e outro
+function novoTrecho(tipo,a=E.dist+142){const t={tipo,a,b:a+TRECHO};TRE.push(t);folga=sorte(70,130);if(tipo==='ponte')PON.userData.inteira();return t}
+function trechos(dt){const s=E.dist,u=TRE[TRE.length-1];if(E.modo==='corre'&&(!u||u.b+folga<s+142))novoTrecho(u?(u.tipo==='tunel'?'ponte':'tunel'):um(['tunel','ponte']));if(TRE.length&&TRE[0].b<s-26)TRE.shift();
+ for(const[tipo,o,z]of[['tunel',TUN,ZONA.uT.value],['ponte',PON,ZONA.uG.value]]){const t=TRE.find(t=>t.tipo===tipo);o.visible=!!t&&t.a-s<FIM+4;if(t){o.position.z=s-t.a;z.set(s-t.a,s-t.b)}else z.set(-1e6,-1e6)}
+ PON.userData.vale.color.copy(chaoCor).multiplyScalar(.62);const aqui=emTrecho(s),dentro=!!aqui&&aqui.tipo==='tunel'&&E.modo==='corre';if(eco)eco.gain.setTargetAtTime(dentro?.34:0,ac.currentTime,.12);
+ if(aqui&&aqui.tipo==='ponte'&&E.modo==='corre'&&!E.ar&&!noAr()){const k=(s-aqui.a)/(PRANCHA*2)|0;if(k!==toco){toco=k;ruido(0,.07,k%2?420:520,.05)}}}
 /* ---------- jogador ---------- */
 const eu=new T.Group(),tampa=tampinha('azul','fina'),giro=new T.Group();const carro=bincarro(),CU=carro.userData;carro.position.y=-H/2;giro.add(tampa,carro);eu.add(giro);cena.add(eu);
 const anel=new T.Mesh(new T.RingGeometry(.86,1,48).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));anel.position.y=.04;cena.add(anel);
@@ -63,7 +72,7 @@ const E={modo:'inicio',dist:0,vel:0,vidas:3,pontos:0,fichas:0,serie:0,palavras:0
 const noAr=()=>!!(E.voo&&E.voo.on);
 let reco={pontos:0,viu:0,quem:'bincarro'};try{const r=JSON.parse(localStorage.getItem('corrida'))||{};reco={pontos:r.pontos|0,viu:r.viu|0,quem:r.q&&r.quem==='tampinha'?'tampinha':'bincarro'}}catch(e){}const guarda=()=>{try{localStorage.setItem('corrida',JSON.stringify({...reco,q:1}))}catch(e){}};
 const some=o=>{o.traverse(m=>{if(m.userData.solta)m.userData.solta()});cena.remove(o)};
-let bonus=0,resp=0;function limpa(){clearTimeout(bonus);clearTimeout(resp);$('alvo').className='';$('alvo').innerHTML='';const d0=E.dist;enfeites.forEach(e=>e.s-=d0);Object.assign(E,{dist:0,x:0,y:0,vy:0,lane:0,ar:false,pulo:0,lado:1,giroT:1,troca:0,pontosD:0,imune:0,treme:0,vx:0,giros:1,giroD:.62,ama:0,amaV:0,anelT:1,voo:null,ima:0,bolha:false,cad:0,cadT:0,tl:-9});aviaoz.scale.setScalar(.01);aviaoz.visible=false;poder();$('voa').innerHTML='';$('aviso').className=$('dica').className='';$('tempo').parentNode.className='';E.itens.forEach(i=>some(i.o));if(E.des)some(E.des.o);E.itens=[];E.moedas=[];E.des=null;PT.forEach(p=>p.t=0)}
+let bonus=0,resp=0;function limpa(){clearTimeout(bonus);clearTimeout(resp);$('alvo').className='';$('alvo').innerHTML='';const d0=E.dist;TRE.length=0;enfeites.forEach(e=>{e.s-=d0;if(e.t)poe(e)});Object.assign(E,{dist:0,x:0,y:0,vy:0,lane:0,ar:false,pulo:0,lado:1,giroT:1,troca:0,pontosD:0,imune:0,treme:0,vx:0,giros:1,giroD:.62,ama:0,amaV:0,anelT:1,voo:null,ima:0,bolha:false,cad:0,cadT:0,tl:-9});aviaoz.scale.setScalar(.01);aviaoz.visible=false;poder();$('voa').innerHTML='';$('aviso').className=$('dica').className='';$('tempo').parentNode.className='';E.itens.forEach(i=>some(i.o));if(E.des)some(E.des.o);E.itens=[];E.moedas=[];E.des=null;PT.forEach(p=>p.t=0)}
 // a corrida segue os mundos: duas palavras de cada um e recomeça mais rápido
 function filaNova(){const f=[];for(const m of[1,2,3,4]){const a=mistura(FASES.filter(x=>x.mundo===m&&x.palavra.length<=4));f.push(a[0],a[1])}return f}
 function comeca(){audio();limpa();Object.assign(E,{modo:'corre',dist:0,vel:13,vidas:3,pontos:0,fichas:0,serie:0,palavras:0,certas:0,volta:0,lane:0,x:0,y:0,vy:0,ar:false,lado:1,giroT:1,imune:0,treme:0,erros:{},tempo:0,ritmo:.2,morre:0,fila:filaNova(),pal:null});palavra();plantar(26);$('inicio').hidden=$('fim').hidden=true;document.body.classList.add('joga');hud();toca(392,0,.2,.4);toca(523.3,.1,.2,.4);toca(784,.2,.2,.7);if(reco.quem==='bincarro')setTimeout(buzina,450);if(!(reco.viu&1))dica(matchMedia('(pointer:coarse)').matches?'Deslize para os lados. Toque para pular.':'Setas mudam de pista. Espaço pula.',5)}
@@ -76,7 +85,9 @@ function plantar(de){const n=3+Math.min(3,E.palavras/2|0),gap=Math.max(12,E.vel*
  for(let i=0;i<n;i++,s+=gap){const r=Math.random();
   if(i===rampaEm){ // rampa: sobe, passa por cima dos livros e pega as moedas no alto. As outras pistas ficam livres
    const l=um([-1,0,1]),v=E.vel;poeObst('rampa',l,s);poeObst(um(['livros','copo']),l,s+RAMPA.meio+v*.45);poeMoedas(l,s+RAMPA.meio+v*.1,7,(_,x)=>{const t=.1+x/v;return RAMPA.alto+16.5*t-18*t*t+.7},null,v*.11);s+=gap*.75;livre=l;continue}
-  if(r<.24){poeObst('lapis',0,s);poeMoedas(um([-1,0,1]),s-3.4,5,salto)}
+  const pt=emTrecho(s,-5);if(pt&&pt.tipo==='ponte'&&r<.6){ // faltam dois palitos na ponte: tem que pular
+   const k=Math.round((s-pt.a)/PRANCHA),sb=pt.a+k*PRANCHA;poeObst('buraco',0,sb);PON.userData.fura(k);poeMoedas(um([-1,0,1]),sb-3.4,5,salto)}
+  else if(r<.24){poeObst('lapis',0,s);poeMoedas(um([-1,0,1]),s-3.4,5,salto)}
   else if(r<.55||dificil<1){const l=um([-1,0,1]);poeObst(um(['livros','copo','borracha']),l,s);const m=um([-1,0,1].filter(x=>x!==l));poeMoedas(m,s-3.4,5);livre=m}
   else if(r<.76||dificil<2){livre=lim(livre+um([-1,0,1]),-1,1);for(const l of[-1,0,1])if(l!==livre)poeObst(um(['livros','copo']),l,s);poeMoedas(livre,s-3.4,5)}
   else if(r<.9){ // a bolinha quica entre duas pistas vizinhas; a terceira fica livre
@@ -173,19 +184,20 @@ function passo(dt){E.tempo+=dt;const corre=E.modo==='corre';
  if(E.ima>0&&corre&&!E.des){E.ima-=dt;if(E.ima<=0){E.ima=0;poder()}else{const b=$('pima');if(b)b.style.transform=`scaleX(${(E.ima/9).toFixed(3)})`}}
  rasF=chega(rasF,corre&&!calmo&&!(d&&!d.feito&&d.rel<24)?(noAr()||E.serie>=3?1:.38):0,5,dt);pintaRastro();
  {const f=calmo||!corre||d&&!d.feito&&d.rel<40?0:noAr()?.5:lim((E.vel-16)/9,0,1)*.28,m=vento.material;m.opacity=chega(m.opacity,f,4,dt);vento.visible=m.opacity>.01;if(vento.visible){VT.forEach((p,i)=>{p.z+=v*1.9*dt;if(p.z>12)p.z-=82;m4.makeTranslation(p.x,p.y,p.z);vento.setMatrixAt(i,m4)});vento.instanceMatrix.needsUpdate=true}}
- longe.forEach((a,i)=>{const t=E.tempo*(.22+i*.07)+i*3;a.position.set(Math.sin(t)*17,12+i*3+Math.sin(t*2.3)*1.2,-44-i*14);a.rotation.set(0,-Math.cos(t)*1.1,-Math.cos(t)*.5)});
+ longe.forEach((a,i)=>{const t=E.tempo*(.22+i*.07)+i*3;a.position.set(Math.sin(t)*17,15+i*3+Math.sin(t*2.3)*1.2,-44-i*14);a.rotation.set(0,-Math.cos(t)*1.1,-Math.cos(t)*.5)});
  // pista andando
  const s=E.dist;mad.offset.y=madB.offset.y=(s/7)%1;pontos.offset.y=(s/7)%1;for(let i=0;i<18;i++){m4.makeTranslation(0,.014,14-i*EMENDA+s%EMENDA);emendas.setMatrixAt(i,m4)}emendas.instanceMatrix.needsUpdate=true;
- for(const e of enfeites){const z=s-e.s;if(z>20){e.s+=COMP;poe(e)}e.o.position.z=s-e.s;if(!calmo)e.o.scale.y=e.k*(1+.045*Math.max(0,Math.sin(E.tempo*8.4+e.s)))}
+ trechos(dt);for(const e of enfeites){const z=s-e.s;if(z>20){e.s+=COMP;poe(e)}e.o.position.z=s-e.s;if(!calmo)e.o.scale.y=e.k*(1+.045*Math.max(0,Math.sin(E.tempo*8.4+e.s)))}
  // obstáculos
  let naRampa=false;const voando=noAr();
  for(let i=E.itens.length-1;i>=0;i--){const o=E.itens[i],c=o.c;if(c.anda&&corre&&o.s-s<40){o.s-=c.anda*dt;o.o.userData.rola.rotation.x+=c.anda*dt/.8+v*dt*.3}const r=o.s-s;o.o.position.z=-r;o.o.visible=r<FIM;
   if(c.quica&&!o.voa){const t=E.tempo*3.1+o.f,k=Math.sin(t*.5);o.px=o.lane*PISTA*(.5+.5*k);o.py=.75+Math.abs(Math.cos(t))*2;o.o.position.x=o.px;o.o.position.y=o.py;o.o.rotation.set(t,0,t*.8)}
   if(o.voa){o.voa+=dt;o.o.position.y+=(9-o.voa*22)*dt;o.o.position.x+=o.vx*dt;o.o.rotation.z+=6*dt;o.o.rotation.x+=4*dt}
+  if(c.cai&&corre&&!(reco.viu&64)&&r<E.vel*1.6){reco.viu|=64;guarda();dica('Faltam palitos na ponte. Pule!',2.5)}
   const alvoX=c.quica?o.px:o.lane*PISTA,junto=Math.abs(E.x-alvoX)<1.45;
   if(c.pega){o.o.position.y=1.15+Math.sin(E.tempo*4)*.14;o.o.rotation.y=E.tempo*2.4;if(corre&&!voando&&junto&&Math.abs(r)<1.3&&E.y<2){pega(o);some(o.o);E.itens.splice(i,1);continue}}
   else if(c.rampa){if(corre&&!voando&&junto&&Math.abs(r)<=RAMPA.meio){const h=(RAMPA.meio-r)/(RAMPA.meio*2)*RAMPA.alto;if(!E.ar||E.vy<=0&&E.y<=h+.15){E.ar=false;E.y=h;naRampa=o.on=true}}else if(o.on&&corre&&junto&&!E.ar&&r<-RAMPA.meio){o.on=false;E.y=RAMPA.alto;impulso(16.5,3,.92);ruido(0,.25,600,.3,2400);[392,523.3,659.3].forEach((f,i)=>toca(f,i*.05,.1,.3))}}
-  else if(corre&&!voando&&!o.voa&&E.imune<=0&&r<c.meio+.6&&r>-c.meio*.5-.2&&E.y<c.alt&&(c.larga||junto)&&(!c.quica||E.y+H>o.py-.7&&E.y<o.py+.7)){o.voa=.01;o.vx=(Math.sign(alvoX-E.x)||um([-1,1]))*5;if(E.bolha)estoura();else perde()}
+  else if(corre&&!voando&&!o.voa&&E.imune<=0&&r<c.meio+.6&&r>-c.meio*.5-.2&&E.y<c.alt&&(c.larga||junto)&&(!c.quica||E.y+H>o.py-.7&&E.y<o.py+.7)){o.voa=.01;o.vx=(Math.sign(alvoX-E.x)||um([-1,1]))*5;if(E.bolha)estoura();else perde();if(c.cai&&E.modo==='corre')impulso(10.5,1,.6)}
   else if(corre&&!voando&&!o.voa&&!o.triz&&!c.larga&&r<-c.meio*.5-.2){o.triz=1;if(E.tempo-E.tl<.3&&E.la===o.lane&&E.lane!==o.lane&&E.y<1){ponto(25,E.x,2.4,0);toca(1318.5,0,.08,.16)}}
   if(r<-16){some(o.o);E.itens.splice(i,1)}}
  if(!E.ar&&E.y>0&&!naRampa&&!noAr()){E.ar=true;E.vy=Math.min(E.vy,0)}
@@ -226,8 +238,8 @@ let ult=0,q=0;function laco(t){requestAnimationFrame(laco);const dt=(t-ult)/1000
  if(dt<.4){soma80+=dt;q++}if(q>=80||q>=15&&soma80>2){const m=soma80/q;q=soma80=0;if(antesQ&&m>antesQ.m*.93){[dpr]=[antesQ.dpr];sombra(antesQ.s);tam();fixo=true}antesQ=null;if(!fixo&&m>.024){const s0=sol.shadow.mapSize.x;antesQ={m,dpr,s:s0};if(dpr>1)dpr=Math.max(1,dpr-.4);else if(s0>1024)sombra(1024);else if(dpr>.7)dpr=.7;else{antesQ=null;fixo=true}tam()}}}
 let med=1/60,dev=0,soma80=0,antesQ=null,fixo=false;function sombra(n){if(sol.shadow.mapSize.x===n)return;sol.shadow.mapSize.set(n,n);if(sol.shadow.map)sol.shadow.map.dispose();sol.shadow.map=null}
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();pausa()});
-window.CORRIDA={E,giro,escolhe,cabe,cena,passo,comeca,lado,pula,desce,vira,voar,poeObst,moe:MOE,desenha:()=>rd.render(cena,cam),ponta,noMuro,valor,plantar,cam,enfeites,pausa,volta,pista:LARG/2,info:()=>({...rd.info.render,...rd.info.memory})}; // para os testes
+window.CORRIDA={E,TRE,novoTrecho,PON,giro,escolhe,cabe,cena,passo,comeca,lado,pula,desce,vira,voar,poeObst,moe:MOE,desenha:()=>rd.render(cena,cam),ponta,noMuro,valor,plantar,cam,enfeites,pausa,volta,pista:LARG/2,info:()=>({...rd.info.render,...rd.info.memory})}; // para os testes
 // prepara uma peça por quadro, num canto minúsculo, com a tela inicial já aberta: assim nenhuma trava quando aparece pela primeira vez
-const AQUECE=[...Object.values(OBST).map(c=>c.faz),()=>celaFixa([1,0,1,0,1,0],.45,1,1),()=>cela([1,0,1,0,1,0],1,3,2.6,'media'),()=>letreiro(1,1,()=>{}),()=>linha([1,0,1,0,1,0],.55,1.17),...[carro,escudo,aviaoz,anel,vento,rastro].map(o=>()=>o),()=>MOE[0]];
+const AQUECE=[...Object.values(OBST).map(c=>c.faz),()=>celaFixa([1,0,1,0,1,0],.45,1,1),()=>cela([1,0,1,0,1,0],1,3,2.6,'media'),()=>letreiro(1,1,()=>{}),()=>linha([1,0,1,0,1,0],.55,1.17),...[TUN,PON,carro,escudo,aviaoz,anel,vento,rastro].map(o=>()=>o),()=>MOE[0]];
 function aquece(){const f=AQUECE.shift(),o=f(),meu=!o.parent,vis=o.visible;if(meu){o.position.set(0,1,-6);o.traverse(m=>m.frustumCulled=false);cena.add(o)}o.visible=true;if(o===MOE[0])for(const m of MOE){m.count=1;m.setMatrixAt(0,m4.makeTranslation(0,2,-5))}rd.setViewport(0,0,24,24);rd.render(cena,cam);tam();if(meu)some(o);else o.visible=vis;if(o===MOE[0])for(const m of MOE)m.count=0}
 recorde();document.fonts.load('800 40px Gabarito').then(()=>requestAnimationFrame(t=>{ult=t;document.body.classList.add('pronto');laco(t)}));
