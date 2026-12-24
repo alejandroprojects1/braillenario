@@ -1,5 +1,5 @@
 // Guarda o jogo no aparelho para abrir com internet fraca. Mude o número ao publicar arquivos novos.
-const CACHE='braillenario-v4',CORE=['./','./manifest.webmanifest','./icon-192.png','./icon-512.png'],RAIZ=new URL('./',self.location).pathname;
+const CACHE='braillenario-v5',CORE=['./','./manifest.webmanifest','./icon-192.png','./icon-512.png'],RAIZ=new URL('./',self.location).pathname;
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('braillenario-')&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request,p=new URL(r.url).pathname;if(r.method!=='GET')return;

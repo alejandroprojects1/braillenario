@@ -19,7 +19,7 @@ As tampinhas são um braille gigante e não substituem a leitura do braille real
 | Pasta | O que é |
 |---|---|
 | `index.html` | O jogo, em um arquivo só (gerado, não edite direto) |
-| `aplicativo/` | Código do jogo e do leitor. `node montar.js` gera o `index.html`; `node testar-jogo.js <pasta>` joga as 40 fases; `node testar.js <pasta>` mede o leitor |
+| `aplicativo/` | Código do jogo e do leitor. `node montar.js` gera o `index.html`; `node testar-jogo.js <pasta>` joga as 40 fases; `node testar-bugs.js` confere falhas antigas e tamanhos de tela; `node testar.js <pasta>` mede o leitor |
 | `gerador/` | `fases.json` tem as fases. `node apostila.js ../braillenario-apostila.pdf` gera o PDF. `python3 confere.py pt-pt-g1.utb` confere o braille com o Unicode e o liblouis |
 
 Precisa de Node com Playwright. As imagens 3D usam Python 3.11 com `bpy`. Ao publicar uma versão nova, aumente o número em `sw.js`.
