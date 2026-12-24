@@ -5,9 +5,13 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // Mundo curvo: longe, a pista desce. Só na câmera (projeção em perspectiva); a sombra usa a posição verdadeira.
 export const CURVA=.0016,INI=14;
+// Ladeira: a mesma conta para tudo o que é desenhado. LAD = começo, fim, altura da descida e altura de quem joga
+export const LAD={value:new T.Vector4(0,-1,0,0)};T.Material.prototype.onBeforeCompile=function(s){s.uniforms.uLad=LAD};
+export const altura=z=>{const u=LAD.value,q=Math.max(0,Math.min(1,(u.x-z)/(u.x-u.y)));return-u.z*q*q*(3-2*q)-u.w};
+T.ShaderChunk.common+='\nuniform vec4 uLad;\n';
 T.ShaderChunk.project_vertex+=`
 #ifndef RETO
-if(projectionMatrix[2][3]<-.5){float dz_=max(0.,-mvPosition.z-${INI.toFixed(1)});mvPosition.y-=dz_*dz_*${CURVA};gl_Position=projectionMatrix*mvPosition;}
+if(projectionMatrix[2][3]<-.5){if(uLad.z>0.){float z_=cameraPosition.z+dot(viewMatrix[2].xyz,mvPosition.xyz),q_=clamp((uLad.x-z_)/(uLad.x-uLad.y),0.,1.);mvPosition.xyz+=viewMatrix[1].xyz*(-uLad.z*q_*q_*(3.-2.*q_)-uLad.w);}float dz_=max(0.,-mvPosition.z-${INI.toFixed(1)});mvPosition.y-=dz_*dz_*${CURVA};gl_Position=projectionMatrix*mvPosition;}
 #endif
 `;
 export const CORES={azul:0x1266e3,verm:0xdf2a22,amar:0xf7b500,verde:0x139a58},NOMES=['azul','amar','verm','verde'];
@@ -88,7 +92,7 @@ export function bincarro(){const o=new T.Group(),fixo=new T.Group(),poe=(p,c,tip
 export const TRECHO=72,PRANCHA=1.5,FUNDO=-14,NERVURA=9;
 // na faixa da ponte o chão e a pista somem; na faixa do túnel a pista escurece, com um clarão embaixo de cada arco
 export const ZONA={uG:{value:new T.Vector2(-1e6,-1e6)},uT:{value:new T.Vector2(-1e6,-1e6)}};
-export function zona(m){m.onBeforeCompile=s=>{Object.assign(s.uniforms,ZONA);s.vertexShader='varying float vWZ,vWX;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+export function zona(m){m.onBeforeCompile=s=>{Object.assign(s.uniforms,ZONA);s.uniforms.uLad=LAD;s.vertexShader='varying float vWZ,vWX;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 vec4 wz_=vec4(transformed,1.);
 #ifdef USE_INSTANCING
 wz_=instanceMatrix*wz_;
@@ -111,8 +115,8 @@ export function ponte(){const o=new T.Group(),L=TRECHO,n=L/PRANCHA,O=new T.Objec
  // palitos de picolé: são o próprio piso. Os riscos marcam as três pistas
  const cor=(g,c)=>{g=g.index?g.toNonIndexed():g;const q=new T.Color(c),a=new Float32Array(g.attributes.position.count*3);for(let i=0;i<a.length;i+=3)q.toArray(a,i);g.setAttribute('color',new T.BufferAttribute(a,3));return g},pg=mergeGeometries([cor(new RoundedBoxGeometry(9.7,.24,PRANCHA-.13,1,.08),0xffffff),...[-.5,.5].map(x=>cor(new T.BoxGeometry(.12,.02,PRANCHA-.2).translate(x*2.55,.121,0),0x9a6a3a))]);
  const pal=new T.InstancedMesh(pg,new T.MeshStandardMaterial({vertexColors:true,roughness:.75}),n);pal.receiveShadow=true;pal.castShadow=false;o.add(pal);const c=new T.Color;
- const buraco=(i,some)=>{O.position.set(0,-.11,-(i+.5)*PRANCHA);O.scale.setScalar(some?0:1);O.updateMatrix();pal.setMatrixAt(i,O.matrix);pal.instanceMatrix.needsUpdate=true},pinta=(i,k)=>{pal.setColorAt(i,c.set(k));pal.instanceColor.needsUpdate=true};
- o.userData.inteira=()=>{for(let i=0;i<n;i++){buraco(i,0);pinta(i,[0xf0cf9f,0xe6bf8a,0xf5d9ae][i*7%3])}};o.userData.fura=k=>{buraco(k-1,1);buraco(k,1);for(const i of[k-2,k+1])if(i>=0&&i<n)pinta(i,0xffc21f)};o.userData.inteira();
+ const Q=new T.Object3D,buraco=(i,some)=>{/* objeto só dos palitos: o outro sai daqui inclinado */Q.position.set(0,-.11,-(i+.5)*PRANCHA);Q.scale.setScalar(some?0:1);Q.updateMatrix();pal.setMatrixAt(i,Q.matrix);pal.instanceMatrix.needsUpdate=true},pinta=(i,k)=>{pal.setColorAt(i,c.set(k));pal.instanceColor.needsUpdate=true};
+ o.userData.palitos=pal;o.userData.inteira=()=>{for(let i=0;i<n;i++){buraco(i,0);pinta(i,[0xf0cf9f,0xe6bf8a,0xf5d9ae][i*7%3])}};o.userData.fura=k=>{buraco(k-1,1);buraco(k,1);for(const i of[k-2,k+1])if(i>=0&&i<n)pinta(i,0xffc21f)};o.userData.inteira();
  // torres de lápis, travessa de régua, cabos de barbante
  const fixo=new T.Group(),alt=12.2-FUNDO,Z1=12,Z2=L-12,TOPO=11.3,cabo=z=>z<Z1?.2+(TOPO-.2)*Math.pow(z/Z1,1.25):z>Z2?.2+(TOPO-.2)*Math.pow((L-z)/Z1,1.25):2.4+(TOPO-2.4)*((z-L/2)/(L/2-Z1))**2,corda=new T.MeshStandardMaterial({color:0xfdf3df,roughness:.9}),fio=new T.CylinderGeometry(.045,.045,1,5),fios=[];
  for(const l of[-1,1]){for(const z of[Z1,Z2])fixo.add(malha(new T.CylinderGeometry(.6,.6,alt,6),M.lapis,l*5.75,FUNDO+alt/2,-z),malha(new T.CylinderGeometry(.62,.62,.6,20),M.metal,l*5.75,12.5,-z),malha(new T.CylinderGeometry(.58,.58,.7,20),M.rosa,l*5.75,13.1,-z));
@@ -123,6 +127,12 @@ export function ponte(){const o=new T.Group(),L=TRECHO,n=L/PRANCHA,O=new T.Objec
  const vm=new T.MeshStandardMaterial({roughness:.6}),fg=new T.PlaneGeometry(320,L,4,40).rotateX(-Math.PI/2).translate(0,FUNDO,-L/2);o.add(new T.Mesh(fg,vm),new T.Mesh(new T.PlaneGeometry(320,-FUNDO-.75,1,2).translate(0,(FUNDO-.75)/2,-L),vm));o.userData.vale=vm;
  const N=230,tc=new T.CylinderGeometry(1,1,.8,16),tm=new T.InstancedMesh(tc,new T.MeshStandardMaterial({roughness:.35}),N);let r=11;const R=()=>(r=r*16807%2147483647)/2147483647;for(let i=0;i<N;i++){const x=(R()-.5)*76;O.position.set(x,FUNDO+.5+R()*.8,-2-R()*(L-4));O.rotation.set((R()-.5)*.9,0,(R()-.5)*.9);O.scale.setScalar(1.2+R()*1.3);O.updateMatrix();tm.setMatrixAt(i,O.matrix);tm.setColorAt(i,i%5?M[NOMES[i%4]].color:M.branco.color)}o.add(tm);
  o.traverse(x=>x.frustumCulled=false);return o}
+
+/* ---- ladeira: portal com aviso no alto e setas no piso ---- */
+export const DESCE=96,QUEDA=25;
+export function ladeira(){const o=new T.Group(),f=new T.Group();for(const l of[-1,1])f.add(malha(new T.CylinderGeometry(.42,.42,10,6),M.lapis,l*5.7,4.2,0),malha(new T.CylinderGeometry(.44,.44,.5,18),M.metal,l*5.7,9.4,0),malha(new T.CylinderGeometry(.41,.41,.6,18),M.rosa,l*5.7,9.95,0));f.add(malha(caixa(10.6,1.9,.3,.14),M.papel,0,8,0));o.add(funde(f));
+ const t=letreiro(10.2,1.6,()=>{},100);o.userData.escreve=()=>t.userData.redesenha((g,w,h)=>{g.fillStyle='#14161b';g.font=fonte(118);g.textAlign='center';g.textBaseline='middle';g.fillText('LADEIRA',w/2,h*.55);g.fillStyle='#df2a22';for(const x of[90,w-90]){g.beginPath();g.moveTo(x-46,46);g.lineTo(x+46,46);g.lineTo(x,122);g.fill()}});t.position.set(0,8,.17);o.add(t);
+ const n=11,s=new T.InstancedMesh(new T.PlaneGeometry(7.4,3.2,2,4).rotateX(-Math.PI/2),new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false,map:tela(512,220,(g,w,h)=>{g.fillStyle='#fff';for(const x of[.17,.5,.83]){const c=x*w;g.beginPath();g.moveTo(c-66,h*.72);g.lineTo(c,h*.2);g.lineTo(c+66,h*.72);g.lineTo(c+66,h*.95);g.lineTo(c,h*.43);g.lineTo(c-66,h*.95);g.fill()}})}),n),m=new T.Matrix4();for(let i=0;i<n;i++)s.setMatrixAt(i,m.makeTranslation(0,.02,-9-i*7.4));o.userData.setas=s;for(let i=0;i<n;i++)s.setColorAt(i,new T.Color(1,1,1));o.add(s);o.traverse(x=>x.frustumCulled=false);return o}
 
 /* ---- enfeites ao lado da pista ---- */
 function garrafa(){const g=new T.Group(),p=new T.LatheGeometry([[.01,0],[1.1,0],[1.3,.2],[1.3,1.6],[1.18,1.8],[1.3,2],[1.3,3.6],[1.18,3.8],[1.3,4],[1.25,4.9],[.95,5.8],[.55,6.5],[.5,6.8]].map(a=>new T.Vector2(...a)),40);const v=new T.Mesh(p,new T.MeshPhysicalMaterial({color:0xd8f3ff,transparent:true,opacity:.34,roughness:.05,side:T.DoubleSide,depthWrite:false}));v.castShadow=true;g.add(v,malha(new T.CylinderGeometry(1.315,1.315,1.35,40,1,true),CAPAS[1],0,2.8));const t=tampinha('verm','leve');t.scale.setScalar(.72);t.position.y=6.95;g.add(t);return g}
