@@ -1,0 +1,15 @@
+// node testar-tela.js <saida> <foto2.jpg> <camera.mjpeg> : percorre as telas do aplicativo
+const {chromium}=require('playwright'),[,,o,f2,cam]=process.argv,http=require('http'),fs=require('fs');
+(async()=>{const s=http.createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(fs.readFileSync(__dirname+'/../index.html'))}).listen(0);const u=`http://localhost:${s.address().port}/`;
+const b=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-video-capture='+cam]});
+const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,permissions:['camera']}),p=await c.newPage();p.on('pageerror',e=>console.log('ERRO',e.message));p.on('console',m=>m.type()==='error'&&console.log('console',m.text()));p.on('request',r=>/^https?/.test(r.url())&&!r.url().startsWith(u)&&console.log('REDE',r.url()));
+const T=async n=>{await p.waitForTimeout(150);console.log(n,'|',await p.$eval('#tit',e=>e.textContent),'| fala:',await p.evaluate(()=>window.ultimaFala),'| vivo:',await p.$eval('#vivo',e=>e.textContent),'| foco:',await p.evaluate(()=>document.activeElement.id||document.activeElement.ariaLabel))};
+await p.goto(u);await p.screenshot({path:o+'/a1.png'});await p.click('#bcam');await p.click('#bex');await p.waitForSelector('#res:not([hidden])');await T('exemplo');await p.screenshot({path:o+'/a2.png',fullPage:true});
+await p.click('[data-i="8"]');await T('virou');await p.click('#bdica');await T('dica');await p.screenshot({path:o+'/a3.png',fullPage:true});await p.click('#bini');
+await p.setInputFiles('#foto',f2);await p.waitForSelector('#res:not([hidden])');await T('foto');await p.click('#bini');
+await p.setInputFiles('#foto',__dirname+'/../gerador/bit/r_azul1.png');await p.waitForSelector('#res:not([hidden])');await T('sem folha');await p.click('#bini');
+await p.click('#bcam');await p.click('#bcam2');await p.waitForTimeout(500);await p.screenshot({path:o+'/a4.png'});await p.waitForSelector('#res:not([hidden])',{timeout:15000}).catch(()=>console.log('CAMERA NAO LEU'));await T('camera');
+console.log('regras:',await p.evaluate(()=>{const A=DADOS.alfabeto,B=w=>[...w].flatMap(l=>[1,2,3,4,5,6].map(k=>A[l].includes(k)?1:0)).concat(Array(24).fill(null)).slice(0,24),x=B('bola');x[3]=null;return [[B('gado'),129],[B('dado'),129],[B('lua'),71],[B('gibi'),39],[x,97],[B('mel'),0],[Array(24).fill(null),3]].map(([b,i])=>{const r=avaliar(b,i);return'\n  '+r.t+' / '+r.x+' / '+r.dica}).join('')}));
+// voz do aplicativo simulada: fala sai pela voz e a região viva fica vazia
+const q=await c.newPage();await q.addInitScript(()=>{window.F=[];Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[{lang:'pt-BR'}],speak:u=>F.push(u.text),cancel(){},addEventListener(){}}});window.SpeechSynthesisUtterance=function(t){this.text=t}});await q.goto(u);await q.click('#bcam');await q.click('#bex');await q.waitForSelector('#res:not([hidden])');await q.waitForTimeout(200);console.log('voz app:',await q.evaluate(()=>F),'vivo:',JSON.stringify(await q.$eval('#vivo',e=>e.textContent)));
+await b.close();s.close()})()

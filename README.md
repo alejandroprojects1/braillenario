@@ -1,1 +1,25 @@
-# braillenario
+# Braillenário
+
+**Braille e números binários com tampinhas de garrafa.** Tampinha fechada vale 1, tampinha oca vale 0. Cada letra em braille tem 6 lugares, com valores 1, 2, 4, 8, 16 e 32. Virar a tampinha é virar o bit.
+
+Jogar: https://alejandroprojects1.github.io/braillenario/
+
+- **Jogo na tela:** 40 fases em 4 mundos (Vire, Some, Mensagem secreta e Detetive).
+- **Apostila:** [braillenario-apostila.pdf](braillenario-apostila.pdf), A4 deitada. Imprima em tamanho real (100%). Cada grupo usa 24 tampas de água ou refrigerante.
+- **Conferir a folha:** a câmera do celular lê as tampinhas e fala a palavra. A imagem não sai do aparelho.
+
+Um link com `#m3f1` no fim abre direto o Mundo 3, fase 1. No teclado, F D S J K L viram as tampinhas, como na máquina braille.
+
+## Cuidados
+
+As tampinhas são um braille gigante e não substituem a leitura do braille real, em que o ponto vazio é liso. O material ainda não foi avaliado por quem lê braille. O leitor da folha foi testado só com imagens simuladas.
+
+## Arquivos
+
+| Pasta | O que é |
+|---|---|
+| `index.html` | O jogo, em um arquivo só (gerado, não edite direto) |
+| `aplicativo/` | Código do jogo e do leitor. `node montar.js` gera o `index.html`; `node testar-jogo.js <pasta>` joga as 40 fases; `node testar.js <pasta>` mede o leitor |
+| `gerador/` | `fases.json` tem as fases. `node apostila.js ../braillenario-apostila.pdf` gera o PDF. `python3 confere.py pt-pt-g1.utb` confere o braille com o Unicode e o liblouis |
+
+Precisa de Node com Playwright. As imagens 3D usam Python 3.11 com `bpy`. Ao publicar uma versão nova, aumente o número em `sw.js`.
