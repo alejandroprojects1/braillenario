@@ -4,9 +4,9 @@
 
 Jogar: https://alejandroprojects1.github.io/braillenario/
 
-- **Jogo na tela:** 40 fases em 4 mundos (Vire, Some, Mensagem secreta e Detetive).
+- **Jogo na tela:** 40 fases em 4 mundos (Vire, Some, Mensagem secreta e Detetive). Tem só sons: cada lugar da cela toca uma nota.
 - **Apostila:** [braillenario-apostila.pdf](braillenario-apostila.pdf), A4 deitada. Imprima em tamanho real (100%). Cada grupo usa 24 tampas de água ou refrigerante.
-- **Conferir a folha:** a câmera do celular lê as tampinhas e fala a palavra. A imagem não sai do aparelho.
+- **Conferir a folha:** a câmera do celular lê as tampinhas. Falar em voz alta é opcional. A imagem não sai do aparelho.
 
 Um link com `#m3f1` no fim abre direto o Mundo 3, fase 1. No teclado, F D S J K L viram as tampinhas, como na máquina braille.
 
