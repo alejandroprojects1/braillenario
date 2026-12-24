@@ -21,7 +21,7 @@ As tampinhas são um braille gigante e não substituem a leitura do braille real
 |---|---|
 | `index.html` | O jogo, em um arquivo só (gerado, não edite direto) |
 | `corrida/` | A corrida 3D, em um arquivo só (gerado) |
-| `aplicativo/corrida/` | Código da corrida. `npm i && node montar.js` gera a página; `node testar.js` põe um robô para jogar. Usa three.js (MIT) e madeira do Poly Haven (CC0) |
+| `aplicativo/corrida/` | Código da corrida. `npm i && node montar.js` gera a página; `node testar.js` põe um robô para jogar e `node testar-bugs.js` tenta quebrar o jogo. Usa three.js (MIT) e madeira do Poly Haven (CC0) |
 | `aplicativo/` | Código do jogo e do leitor. `node montar.js` gera o `index.html`; `node testar-jogo.js <pasta>` joga as 40 fases; `node testar-bugs.js` confere falhas antigas e tamanhos de tela; `node testar.js <pasta>` mede o leitor |
 | `gerador/` | `fases.json` tem as fases. `node apostila.js ../braillenario-apostila.pdf` gera o PDF. `python3 confere.py pt-pt-g1.utb` confere o braille com o Unicode e o liblouis |
 
