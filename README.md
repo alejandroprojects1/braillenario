@@ -5,7 +5,7 @@
 Jogar: https://alejandroprojects1.github.io/braillenario/
 
 - **Jogo na tela:** 40 fases em 4 mundos (Vire, Some, Mensagem secreta e Detetive). Tem só sons: cada lugar da cela toca uma nota.
-- **Corrida 3D:** https://alejandroprojects1.github.io/braillenario/corrida/ . A tampinha corre, desvia, pula e resolve desafios dos 4 mundos. O recorde fica só no aparelho.
+- **Corrida 3D:** https://alejandroprojects1.github.io/braillenario/corrida/ . A tampinha corre, desvia, pula e resolve desafios dos 4 mundos. Tem rampa de régua, ímã, bolha de sabão e, em cada palavra perfeita, um voo de aviãozinho de papel. O recorde fica só no aparelho.
 - **Apostila:** [braillenario-apostila.pdf](braillenario-apostila.pdf), A4 deitada. Imprima em tamanho real (100%). Cada grupo usa 24 tampas de água ou refrigerante.
 - **Conferir a folha:** a câmera do celular lê as tampinhas. Falar em voz alta é opcional. A imagem não sai do aparelho.
 
