@@ -22,7 +22,7 @@ function corpo(seg,riscos){const k=1/1.4,h=1.22;const P=[[.01,0],[1.204,0],[1.30
  if(riscos)for(let i=0;i<a.count;i++){const l=i%n;if(l<4||l>6)continue;const x=a.getX(i),z=a.getZ(i),t=Math.pow(.5+.5*Math.cos(Math.atan2(z,x)*riscos),1.4),r=Math.hypot(x,z),q=(r-.042*t)/r;a.setX(i,x*q);a.setZ(i,z*q)}
  g.computeVertexNormals();const N=g.attributes.normal; // costura do torno
  for(let l=0;l<n;l++){const f=seg*n+l;N.setXYZ(f,N.getX(l),N.getY(l),N.getZ(l))}return g}
-const GEO={fina:corpo(288,72),media:corpo(160,40),leve:corpo(40,0)},DISCO=new T.CircleGeometry(.755,40);
+const GEO={fina:corpo(288,72),media:corpo(160,40),leve:corpo(40,0),roda:corpo(80,20)},DISCO=new T.CircleGeometry(.755,40);
 export const fonte=(px,p=800)=>`${p} ${px}px Gabarito`;
 export function tela(w,h,des){const c=document.createElement('canvas');c.width=w;c.height=h;des(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
 let ADES;const adesivos=()=>ADES||(ADES=[0,1].map(b=>new T.MeshStandardMaterial({roughness:.65,map:tela(256,256,(g,w)=>{g.fillStyle='#fdfdfb';g.fillRect(0,0,w,w);g.fillStyle='#14161b';if(b){g.beginPath();g.moveTo(108,64);g.lineTo(154,64);g.lineTo(154,196);g.lineTo(108,196);g.lineTo(108,108);g.lineTo(74,122);g.lineTo(74,86);g.fill()}else{g.lineWidth=27;g.strokeStyle='#14161b';g.beginPath();g.ellipse(128,130,41,56,0,0,7);g.stroke()}})})));
@@ -44,6 +44,8 @@ export function letreiro(w,h,des,px=128){const t=tela(Math.round(w*px),Math.roun
 // cela 2 x 3 de tampinhas viradas para a câmera; bits na ordem 1,2,4,8,16,32
 export function cela(bits,esc,dx,dy,tipo='leve',desvio=0){const g=new T.Group();g.userData.tampas=bits.map((b,k)=>{const e=new T.Group(),t=tampinha(NOMES[(desvio+k*3+(k/3|0))%4],tipo);e.add(t);e.rotation.x=Math.PI/2;t.rotation.x=b?0:Math.PI;e.scale.setScalar(esc);e.position.set(((k/3|0)-.5)*dx,(1-k%3)*dy,0);g.add(e);return e});return g}
 
+// as seis tampinhas em linha, como o número binário: o maior valor à esquerda
+export function linha(bits,esc,dx,tipo='media',desvio=0){const g=new T.Group();g.userData.tampas=bits.map((b,k)=>{const e=new T.Group(),t=tampinha(NOMES[(desvio+k)%4],tipo);e.add(t);e.rotation.x=Math.PI/2;t.rotation.x=b?0:Math.PI;e.scale.setScalar(esc);e.position.set((2.5-k)*dx,0,0);g.add(e);return e});return g}
 // a mesma cela, parada, em 3 desenhos: corpos, adesivos 1 e adesivos 0. Nada é montado na hora
 const CORPO=new T.MeshStandardMaterial({roughness:.3,side:T.DoubleSide}),D1=DISCO.clone().rotateX(-Math.PI/2).translate(0,H/2+.004,0),D0=DISCO.clone().rotateX(Math.PI/2).translate(0,H/2-.098,0);
 export function celaFixa(bits,esc,dx,dy,desvio=0){const g=new T.Group(),o=new T.Object3D,L=[[GEO.leve,CORPO],[D1,adesivos()[1]],[D0,adesivos()[0]]].map(([q,m],i)=>{const n=new T.InstancedMesh(q,m,6);n.castShadow=!i;n.receiveShadow=i===2;n.userData.solta=()=>n.dispose();g.add(n);return n});
@@ -71,6 +73,16 @@ function premioBolha(){const o=new T.Group(),t=funde(tampinha('azul','leve'));t.
 export function aviao(){const g=new T.BufferGeometry(),n=[0,0,-2.7],P=(...a)=>a.flat(),v=[];for(const l of[-1,1]){const as=[2.1*l,.42,1.5],m=[.2*l,.12,1.5],q=[0,-.75,1.35];v.push(...P(n,as,m),...P(n,m,q))}g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Array(24).fill(0),2));g.computeVertexNormals();const m=malha(g,new T.MeshStandardMaterial({color:0xffffff,roughness:.8,side:T.DoubleSide,flatShading:true}));return m}
 // alt: pular acima disso; meio: metade do comprimento na pista
 export const OBST={lapis:{faz:()=>lapis(8.3),alt:.75,meio:.35,larga:true},borracha:{faz:borracha,alt:.72,meio:.5},livros:{faz:()=>livros(4),alt:2.5,meio:.75},copo:{faz:copo,alt:2.9,meio:.7},gude:{faz:gude,alt:1.7,meio:.7,anda:7},papel:{faz:papel,alt:9,meio:.6,quica:true},rampa:{faz:rampa,rampa:true},ima:{faz:ima,pega:true},bolha:{faz:premioBolha,pega:true}};
+
+/* ---- Bincarro: capô é uma tampa fechada (1), a cabine é uma tampa oca (0), quatro tampas são as rodas e uma tampinha dirige ---- */
+export function bincarro(){const o=new T.Group(),fixo=new T.Group(),poe=(p,c,tipo,s,x,y,z,rx=0,rz=0)=>{const t=tampinha(c,tipo);t.scale.setScalar(s);t.position.set(x,y,z);t.rotation.set(rx,0,rz);p.add(t);return t};
+ poe(fixo,'verm','media',.86,0,.72,-.68);poe(fixo,'verm','media',.86,0,.72,.68,Math.PI);
+ for(const z of[-.74,.74])fixo.add(malha(new T.CylinderGeometry(.09,.09,1.7,12).rotateZ(Math.PI/2),M.metal,0,.5,z));
+ fixo.add(malha(caixa(.62,.16,2.5,.07,2),M.pau,0,.32,0));
+ for(const l of[-1,1]){const w=new T.Group();w.position.set(l*.36,.98,-1.36);w.rotation.x=-1.25;w.add(malha(new T.CylinderGeometry(.31,.31,.2,28),M.branco),malha(new T.CylinderGeometry(.17,.17,.06,24),M.tinta,-l*.03,.1,-.04),malha(new T.CylinderGeometry(.055,.055,.03,12),M.branco,-l*.03+.06,.14,-.1));fixo.add(w);poe(fixo,'amar','leve',.2,l*.5,.7,1.42,Math.PI/2)}
+ fixo.add(malha(new T.TorusGeometry(.24,.045,8,20,Math.PI).rotateZ(Math.PI),M.tinta,0,.62,-1.545));
+ const rodas=[],eixos=[];for(const z of[-.74,.74])for(const l of[-1,1]){const e=new T.Group(),r=new T.Group();e.position.set(l*.98,.5,z);poe(r,'azul','roda',.5,0,0,0,0,-l*Math.PI/2);e.add(r);o.add(e);rodas.push(r);if(z<0)eixos.push(e)}
+ const banco=new T.Group(),piloto=tampinha('amar','media');piloto.scale.setScalar(.6);banco.position.set(0,1.42,.62);banco.rotation.x=1.05;banco.add(piloto);o.add(funde(fixo),banco);o.traverse(m=>m.frustumCulled=false);Object.assign(o.userData,{rodas,eixos,banco,piloto});return o}
 
 /* ---- enfeites ao lado da pista ---- */
 function garrafa(){const g=new T.Group(),p=new T.LatheGeometry([[.01,0],[1.1,0],[1.3,.2],[1.3,1.6],[1.18,1.8],[1.3,2],[1.3,3.6],[1.18,3.8],[1.3,4],[1.25,4.9],[.95,5.8],[.55,6.5],[.5,6.8]].map(a=>new T.Vector2(...a)),40);const v=new T.Mesh(p,new T.MeshPhysicalMaterial({color:0xd8f3ff,transparent:true,opacity:.34,roughness:.05,side:T.DoubleSide,depthWrite:false}));v.castShadow=true;g.add(v,malha(new T.CylinderGeometry(1.315,1.315,1.35,40,1,true),CAPAS[1],0,2.8));const t=tampinha('verm','leve');t.scale.setScalar(.72);t.position.y=6.95;g.add(t);return g}
