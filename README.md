@@ -5,6 +5,7 @@
 Jogar: https://alejandroprojects1.github.io/braillenario/
 
 - **Jogo na tela:** 40 fases em 4 mundos (Vire, Some, Mensagem secreta e Detetive). Tem só sons: cada lugar da cela toca uma nota.
+- **Corrida 3D:** https://alejandroprojects1.github.io/braillenario/corrida/ . A tampinha corre, desvia, pula e resolve desafios dos 4 mundos. O recorde fica só no aparelho.
 - **Apostila:** [braillenario-apostila.pdf](braillenario-apostila.pdf), A4 deitada. Imprima em tamanho real (100%). Cada grupo usa 24 tampas de água ou refrigerante.
 - **Conferir a folha:** a câmera do celular lê as tampinhas. Falar em voz alta é opcional. A imagem não sai do aparelho.
 
@@ -19,6 +20,8 @@ As tampinhas são um braille gigante e não substituem a leitura do braille real
 | Pasta | O que é |
 |---|---|
 | `index.html` | O jogo, em um arquivo só (gerado, não edite direto) |
+| `corrida/` | A corrida 3D, em um arquivo só (gerado) |
+| `aplicativo/corrida/` | Código da corrida. `npm i && node montar.js` gera a página; `node testar.js` põe um robô para jogar. Usa three.js (MIT) e madeira do Poly Haven (CC0) |
 | `aplicativo/` | Código do jogo e do leitor. `node montar.js` gera o `index.html`; `node testar-jogo.js <pasta>` joga as 40 fases; `node testar-bugs.js` confere falhas antigas e tamanhos de tela; `node testar.js <pasta>` mede o leitor |
 | `gerador/` | `fases.json` tem as fases. `node apostila.js ../braillenario-apostila.pdf` gera o PDF. `python3 confere.py pt-pt-g1.utb` confere o braille com o Unicode e o liblouis |
 
