@@ -1,7 +1,7 @@
 // Céu de cada mundo: manhã, tarde, pôr do sol e noite. O sol é uma tampinha fechada (1) e a lua é uma tampinha oca (0).
 // A câmera da corrida mostra só uma faixa do céu, de uns -11 a +14 graus: tudo fica nela.
 import * as T from 'three';
-import {tela,fonte,malha,tampinha} from './modelos.js';
+import {padrao,tela,fonte,malha,tampinha} from './modelos.js';
 // sol: direção, altura (radianos) e raio; luz: cor e força do sol de verdade, que ilumina a pista
 const CEUS=[null,
  {alto:0x1c69e0,meio:0x6fb2ff,baixo:0xc5e2ff,longe:0xa3cdfb,perto:0x6ea9f2,nuvem:0xffffff,no:.95,sol:[.14,.085,8],so:1,lo:0,eo:0,luz:0xfff1dc,li:3.5,brilho:0xfff0b8,bo:.5},
@@ -30,7 +30,7 @@ function montanhas(n,r,baixo,alto){const p=[],c=[],V=(az,el,s)=>{const x=Math.si
 function balao(a,b){const o=new T.Group(),g=new T.SphereGeometry(1,36,20),q=g.toNonIndexed(),p=q.attributes.position,c=[],A=new T.Color(a),B=new T.Color(b),v=new T.Vector3;
  for(let i=0;i<p.count;i+=3){let x=0,z=0;for(let k=0;k<3;k++){x+=p.getX(i+k);z+=p.getZ(i+k)}const s=Math.floor((Math.atan2(z,x)/Math.PI+1)*6)%2?A:B;for(let k=0;k<3;k++)c.push(s.r,s.g,s.b)}
  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const k=v.y<0?1-.42*v.y*v.y:1;p.setXYZ(i,v.x*k,v.y*(v.y<0?1.32:1),v.z*k)}q.setAttribute('color',new T.Float32BufferAttribute(c,3));q.computeVertexNormals();
- const m=new T.Mesh(q,new T.MeshStandardMaterial({vertexColors:true,roughness:.5}));o.add(m);const cesto=tampinha('amar','leve');cesto.scale.setScalar(.26);cesto.position.y=-1.82;cesto.rotation.x=Math.PI;o.add(cesto);for(const l of[-1,1])o.add(malha(new T.CylinderGeometry(.012,.012,.55,5),new T.MeshBasicMaterial({color:0xffffff}),l*.2,-1.5,0));o.traverse(x=>{x.castShadow=x.receiveShadow=false;x.frustumCulled=false});return o}
+ const m=new T.Mesh(q,padrao({vertexColors:true,roughness:.5}));o.add(m);const cesto=tampinha('amar','leve');cesto.scale.setScalar(.26);cesto.position.y=-1.82;cesto.rotation.x=Math.PI;o.add(cesto);for(const l of[-1,1])o.add(malha(new T.CylinderGeometry(.012,.012,.55,5),new T.MeshBasicMaterial({color:0xffffff}),l*.2,-1.5,0));o.traverse(x=>{x.castShadow=x.receiveShadow=false;x.frustumCulled=false});return o}
 export function fazCeu(lua){const o=new T.Group(),gira=new T.Group(),V=new T.Vector3,at={};
  const u={alto:{value:new T.Color},meio:{value:new T.Color},baixo:{value:new T.Color},brilho:{value:new T.Color},bo:{value:0},sol:{value:new T.Vector3(0,0,-1)}};
  const domo=new T.Mesh(new T.SphereGeometry(175,32,20),new T.ShaderMaterial({uniforms:u,side:T.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',

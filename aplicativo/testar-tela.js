@@ -1,6 +1,6 @@
 // node testar-tela.js <saida> <foto2.jpg> <camera.mjpeg> : percorre as telas do aplicativo
 const {chromium}=require('playwright'),[,,o,f2,cam]=process.argv,http=require('http'),fs=require('fs');
-(async()=>{const s=http.createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(fs.readFileSync(__dirname+'/../index.html'))}).listen(0);const u=`http://localhost:${s.address().port}/`;
+(async()=>{const s=http.createServer((q,r)=>{const f=/^\/arte\/[\w.]+$/.test(q.url)?q.url:'/index.html';r.setHeader('content-type',f.endsWith('html')?'text/html':'image/webp');r.end(fs.readFileSync(__dirname+'/..'+f))}).listen(0);const u=`http://localhost:${s.address().port}/`;
 const b=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-video-capture='+cam]});
 const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,permissions:['camera']}),p=await c.newPage();p.on('pageerror',e=>console.log('ERRO',e.message));p.on('console',m=>m.type()==='error'&&console.log('console',m.text()));p.on('request',r=>/^https?/.test(r.url())&&!r.url().startsWith(u)&&console.log('REDE',r.url()));
 const T=async n=>{await p.waitForTimeout(150);console.log(n,'|',await p.$eval('#tit',e=>e.textContent),'| fala:',await p.evaluate(()=>window.ultimaFala),'| vivo:',await p.$eval('#vivo',e=>e.textContent),'| foco:',await p.evaluate(()=>document.activeElement.id||document.activeElement.ariaLabel))};

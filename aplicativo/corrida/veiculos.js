@@ -1,12 +1,12 @@
 // Os veículos: Bincarro, Binmoto e Binbike. Tudo é tampinha, garrafa PET, canudo e palito.
 // Chão em y=0, frente em -z. userData diz ao jogo o que gira, o que inclina e de onde sai o fogo.
 import * as T from 'three';
-import {tampinha,malha,caixa,funde,tela,mat,adesivos,chama,M,H,GEO,D1,D0,DISCO,CAPAS,CORES,NOMES} from './modelos.js';
+import {padrao,conj,tampinha,malha,caixa,funde,tela,mat,adesivos,chama,M,H,GEO,D1,D0,DISCO,CAPAS,CORES,NOMES} from './modelos.js';
 const PI=Math.PI,cil=(r,h,n=12,r2=r)=>new T.CylinderGeometry(r,r2,h,n);
 const poe=(p,c,tipo,s,x,y,z,rx=0,rz=0)=>{const t=tampinha(c,tipo);t.scale.setScalar(s);t.position.set(x,y,z);t.rotation.set(rx,0,rz);p.add(t);return t};
 // canudo de um ponto a outro
 const CIMA=new T.Vector3(0,1,0);function canudo(p,a,b,r,m){const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),o=malha(cil(r,d.length(),10),m);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(CIMA,d.normalize());p.add(o);return o}
-const plast={};const PET=c=>plast[c]||(plast[c]=new T.MeshPhysicalMaterial({color:c,transparent:true,opacity:.46,roughness:.05,side:T.DoubleSide,depthWrite:false}));
+const plast={};const PET=c=>plast[c]||(plast[c]=padrao({color:c,transparent:true,opacity:.46,roughness:.05,side:T.DoubleSide,depthWrite:false}));
 // garrafa PET deitada: fundo em z=0, gargalo para -z (ou para +z, se virar). r é o raio, k estica
 const PERFIL=[[.01,.12],[.5,0],[.86,0],[1,.17],[1,1.1],[.91,1.22],[1,1.34],[1,2.62],[.91,2.74],[1,2.86],[.98,3.3],[.8,3.95],[.5,4.5],[.37,4.75],[.37,5.05]],COMP=5.05;
 function pet(r,k,cor,rotulo,vira,tampa){const g=new T.Group(),v=malha(new T.LatheGeometry(PERFIL.map(([x,y])=>new T.Vector2(x,y*k)),26),PET(cor));v.receiveShadow=false;g.add(v);if(rotulo!=null)g.add(malha(new T.CylinderGeometry(1.015,1.015,1.16*k,26,1,true),CAPAS[rotulo],0,1.98*k),malha(new T.CylinderGeometry(1.025,1.025,.26*k,26,1,true),mat(0xffffff,{side:T.DoubleSide}),0,1.98*k));
@@ -15,12 +15,12 @@ function pet(r,k,cor,rotulo,vira,tampa){const g=new T.Group(),v=malha(new T.Lath
 function olhos(p,x,y,z,s=1,rx=-1.25){for(const l of[-1,1]){const w=new T.Group();w.position.set(l*x,y,z);w.rotation.x=rx;w.scale.setScalar(s);w.add(malha(cil(.31,.2,28),M.branco),malha(cil(.17,.06,24),M.tinta,-l*.03,.1,-.04),malha(cil(.055,.03),M.branco,-l*.03+.06,.14,-.1));p.add(w)}}
 const boca=(p,x,y,z,s=1)=>{const m=malha(new T.TorusGeometry(.24,.045,8,20,PI).rotateZ(PI),M.tinta,x,y,z);m.scale.setScalar(s);p.add(m)};
 // placa de trás: a marcha em binário, com quatro tampinhas (8, 4, 2, 1). Cada uma vira quando o número muda
-let ZERO;const zero=()=>ZERO||(ZERO=[DISCO.clone().scale(1.08,1.08,1).rotateX(PI/2).translate(0,-H/2-.012,0),new T.MeshStandardMaterial({roughness:.6,map:tela(128,128,(g,w)=>{g.fillStyle='#39404d';g.fillRect(0,0,w,w);g.lineWidth=15;g.strokeStyle='#fff';g.beginPath();g.ellipse(w/2,w/2,23,32,0,0,7);g.stroke()})})]);
+let ZERO;const zero=()=>ZERO||(ZERO=[DISCO.clone().scale(1.08,1.08,1).rotateX(PI/2).translate(0,-H/2-.012,0),padrao({roughness:.6,map:tela(128,128,(g,w)=>{g.fillStyle='#39404d';g.fillRect(0,0,w,w);g.lineWidth=15;g.strokeStyle='#fff';g.beginPath();g.ellipse(w/2,w/2,23,32,0,0,7);g.stroke()})})]);
 // k: tamanho. asa: régua que aparece nas marchas altas
-function painel(fixo,corpo,y,z,k,asaY,asaZ,asaL){fixo.add(malha(caixa(1.86*k,.52*k,.12,.1),M.branco,0,y,z));const Q=new T.Object3D,ang=[PI,PI,PI,PI],placa=[[GEO.leve,M.amar],[D1,adesivos()[1]],zero()].map(([g,m],i)=>{const x=new T.InstancedMesh(g,m,4);x.castShadow=!i;return x});
+function painel(fixo,corpo,y,z,k,asaY,asaZ,asaL){fixo.add(malha(caixa(1.86*k,.52*k,.12,.1),M.branco,0,y,z));const Q=new T.Object3D,ang=[PI,PI,PI,PI],placa=[[GEO.leve,M.amar],[D1,adesivos()[1]],zero()].map(([g,m],i)=>{const x=conj(g,m,4);x.castShadow=!i;return x});
  const asa=new T.Group();{const g=new T.Group();g.add(malha(caixa(asaL,.09,.52,.04,2),mat(0xffd75e,{roughness:.4})));for(const l of[-1,1])g.add(malha(caixa(.09,.5,.4,.04,2),M.azul,l*(asaL/2-.03)),malha(caixa(.1,.5,.12,.04,2),M.metal,l*asaL*.22,-.26,-.1));const n=Math.round(asaL/.24)-1;for(let i=0;i<n;i++)g.add(malha(new T.BoxGeometry(.035,.012,i%4?.16:.28),M.tinta,(i-(n-1)/2)*.24,.052,.16));asa.add(funde(g))}asa.visible=false;corpo.add(...placa,asa);let q=0;
- return(n,dt)=>{let mexeu=dt==null;for(let i=0;i<4;i++){const al=n>>(3-i)&1?0:PI,d=al-ang[i];if(dt==null)ang[i]=al;else if(Math.abs(d)>.001){ang[i]+=d*(1-Math.exp(-9*dt));mexeu=true}}if(mexeu){for(let i=0;i<4;i++){Q.position.set((i-1.5)*.43*k,y,z+.08+Math.sin(ang[i])*.12);Q.rotation.x=PI/2+ang[i];Q.scale.setScalar(.2*k);Q.updateMatrix();for(const m of placa)m.setMatrixAt(i,Q.matrix)}for(const m of placa)m.instanceMatrix.needsUpdate=true}
-  const a=n>=6?1:0;q=dt==null?a:q+(a-q)*(1-Math.exp(-8*dt));asa.visible=q>.02;asa.scale.setScalar(q||.001);asa.position.set(0,asaY-.3*(1-q),asaZ-.1*(1-q))}}
+ return Object.assign((n,dt)=>{let mexeu=dt==null;for(let i=0;i<4;i++){const al=n>>(3-i)&1?0:PI,d=al-ang[i];if(dt==null)ang[i]=al;else if(Math.abs(d)>.001){ang[i]+=d*(1-Math.exp(-9*dt));mexeu=true}}if(mexeu){for(let i=0;i<4;i++){Q.position.set((i-1.5)*.43*k,y,z+.08+Math.sin(ang[i])*.12);Q.rotation.x=PI/2+ang[i];Q.scale.setScalar(.2*k);Q.updateMatrix();for(const m of placa)m.setMatrixAt(i,Q.matrix)}for(const m of placa)m.instanceMatrix.needsUpdate=true}
+  const a=n>=6?1:0;q=dt==null?a:q+(a-q)*(1-Math.exp(-8*dt));asa.visible=q>.02;asa.scale.setScalar(q||.001);asa.position.set(0,asaY-.3*(1-q),asaZ-.1*(1-q))},{placa})}
 function pronto(o,d){o.traverse(m=>m.frustumCulled=false);Object.assign(o.userData,d);o.userData.marcha(1);return o}
 
 /* ---- Bincarro: capô é uma tampa fechada (1), a cabine é uma tampa oca (0), quatro tampas são as rodas e uma tampinha dirige. Duas garrafinhas PET são os foguetes ---- */
