@@ -5,15 +5,16 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // Mundo curvo: longe, a pista desce. Só na câmera (projeção em perspectiva); a sombra usa a posição verdadeira.
 export const CURVA=.0016,INI=14;
-// curvas e morros: x puxa a pista ao longe para um lado; y é o quanto ela desce no horizonte. O jogo muda os dois aos poucos
+// CUR.x: curva da pista debaixo do carro (só para inclinar carro, câmera e céu). CUR.y: quanto o horizonte desce
 export const CUR={value:new T.Vector2(0,CURVA)};
-// Ladeira: a mesma conta para tudo o que é desenhado. LAD = começo, fim, altura da descida e altura de quem joga
-export const LAD={value:new T.Vector4(0,-1,0,0)};T.Material.prototype.onBeforeCompile=function(s){s.uniforms.uLad=LAD;s.uniforms.uCur=CUR};
-export const altura=z=>{const u=LAD.value,q=Math.max(0,Math.min(1,(u.x-z)/(u.x-u.y)));return-u.z*q*q*(3-2*q)-u.w};
-T.ShaderChunk.common+='\nuniform vec4 uLad;uniform vec2 uCur;\n';
+// PER: o traçado visto pelo jogador (relevo.js). A cada 5 m, de 20 m atrás até 145 m à frente: desvio para o lado, altura e as inclinações dos dois
+export const NPER=34,DPER=5,PER={value:new Float32Array(NPER*4)};T.Material.prototype.onBeforeCompile=function(s){s.uniforms.uPer=PER;s.uniforms.uCur=CUR};
+T.ShaderChunk.common+=`\nuniform vec4 uPer[${NPER}];uniform vec2 uCur;\n`;
 T.ShaderChunk.project_vertex+=`
 #ifndef RETO
-if(projectionMatrix[2][3]<-.5){if(uLad.z>0.){float z_=cameraPosition.z+dot(viewMatrix[2].xyz,mvPosition.xyz),q_=clamp((uLad.x-z_)/(uLad.x-uLad.y),0.,1.);mvPosition.xyz+=viewMatrix[1].xyz*(-uLad.z*q_*q_*(3.-2.*q_)-uLad.w);}float dz_=max(0.,-mvPosition.z-${INI.toFixed(1)});mvPosition.xy+=dz_*dz_*vec2(uCur.x,-uCur.y);gl_Position=projectionMatrix*mvPosition;}
+if(projectionMatrix[2][3]<-.5){float i_=clamp(4.-(cameraPosition.z+dot(viewMatrix[2].xyz,mvPosition.xyz))/${DPER}.,0.,${NPER}.-1.001);int k_=int(i_);float f_=i_-float(k_),f2_=f_*f_,f3_=f2_*f_;vec4 a_=uPer[k_],b_=uPer[k_+1];
+vec2 o_=a_.xy*(2.*f3_-3.*f2_+1.)+b_.xy*(3.*f2_-2.*f3_)+${DPER}.*(a_.zw*(f3_-2.*f2_+f_)+b_.zw*(f3_-f2_));mvPosition.xyz+=viewMatrix[0].xyz*o_.x+viewMatrix[1].xyz*o_.y;
+float dz_=max(0.,-mvPosition.z-${INI.toFixed(1)});mvPosition.y-=dz_*dz_*uCur.y;gl_Position=projectionMatrix*mvPosition;}
 #endif
 `;
 export const CORES={azul:0x1266e3,verm:0xdf2a22,amar:0xf7b500,verde:0x139a58},NOMES=['azul','amar','verm','verde'];
@@ -28,10 +29,10 @@ function corpo(seg,riscos){const k=1/1.4,h=1.22;const P=[[.01,0],[1.204,0],[1.30
  if(riscos)for(let i=0;i<a.count;i++){const l=i%n;if(l<4||l>6)continue;const x=a.getX(i),z=a.getZ(i),t=Math.pow(.5+.5*Math.cos(Math.atan2(z,x)*riscos),1.4),r=Math.hypot(x,z),q=(r-.042*t)/r;a.setX(i,x*q);a.setZ(i,z*q)}
  g.computeVertexNormals();const N=g.attributes.normal; // costura do torno
  for(let l=0;l<n;l++){const f=seg*n+l;N.setXYZ(f,N.getX(l),N.getY(l),N.getZ(l))}return g}
-const GEO={fina:corpo(288,72),media:corpo(160,40),leve:corpo(40,0),roda:corpo(60,20),mini:corpo(20,0)},DISCO=new T.CircleGeometry(.755,40);
+export const GEO={fina:corpo(288,72),media:corpo(160,40),leve:corpo(40,0),roda:corpo(60,20),mini:corpo(20,0)},DISCO=new T.CircleGeometry(.755,40);
 export const fonte=(px,p=800)=>`${p} ${px}px Gabarito`;
 export function tela(w,h,des){const c=document.createElement('canvas');c.width=w;c.height=h;des(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
-let ADES;const adesivos=()=>ADES||(ADES=[0,1].map(b=>new T.MeshStandardMaterial({roughness:.65,map:tela(256,256,(g,w)=>{g.fillStyle='#fdfdfb';g.fillRect(0,0,w,w);g.fillStyle='#14161b';if(b){g.beginPath();g.moveTo(108,64);g.lineTo(154,64);g.lineTo(154,196);g.lineTo(108,196);g.lineTo(108,108);g.lineTo(74,122);g.lineTo(74,86);g.fill()}else{g.lineWidth=27;g.strokeStyle='#14161b';g.beginPath();g.ellipse(128,130,41,56,0,0,7);g.stroke()}})})));
+let ADES;export const adesivos=()=>ADES||(ADES=[0,1].map(b=>new T.MeshStandardMaterial({roughness:.65,map:tela(256,256,(g,w)=>{g.fillStyle='#fdfdfb';g.fillRect(0,0,w,w);g.fillStyle='#14161b';if(b){g.beginPath();g.moveTo(108,64);g.lineTo(154,64);g.lineTo(154,196);g.lineTo(108,196);g.lineTo(108,108);g.lineTo(74,122);g.lineTo(74,86);g.fill()}else{g.lineWidth=27;g.strokeStyle='#14161b';g.beginPath();g.ellipse(128,130,41,56,0,0,7);g.stroke()}})})));
 export function tampinha(cor='azul',tipo='media'){const o=new T.Group(),c=new T.Mesh(GEO[tipo],M[cor]),[a0,a1]=adesivos(),um=new T.Mesh(DISCO,a1),ze=new T.Mesh(DISCO,a0);um.rotation.x=-Math.PI/2;um.position.y=H/2+.004;ze.rotation.x=Math.PI/2;ze.position.y=H/2-.098;c.castShadow=true;c.receiveShadow=tipo!=='leve';ze.receiveShadow=true;o.add(c,um,ze);return o}
 
 /* ---- junta as partes fixas de um objeto: um desenho por tipo de material, em vez de um por parte ---- */
@@ -53,7 +54,7 @@ export function cela(bits,esc,dx,dy,tipo='leve',desvio=0){const g=new T.Group();
 // as seis tampinhas em linha, como o número binário: o maior valor à esquerda
 export function linha(bits,esc,dx,tipo='media',desvio=0){const g=new T.Group();g.userData.tampas=bits.map((b,k)=>{const e=new T.Group(),t=tampinha(NOMES[(desvio+k)%4],tipo);e.add(t);e.rotation.x=Math.PI/2;t.rotation.x=b?0:Math.PI;e.scale.setScalar(esc);e.position.set((2.5-k)*dx,0,0);g.add(e);return e});return g}
 // a mesma cela, parada, em 3 desenhos: corpos, adesivos 1 e adesivos 0. Nada é montado na hora
-const CORPO=new T.MeshStandardMaterial({roughness:.3,side:T.DoubleSide}),D1=DISCO.clone().rotateX(-Math.PI/2).translate(0,H/2+.004,0),D0=DISCO.clone().rotateX(Math.PI/2).translate(0,H/2-.098,0);
+export const CORPO=new T.MeshStandardMaterial({roughness:.3,side:T.DoubleSide}),D1=DISCO.clone().rotateX(-Math.PI/2).translate(0,H/2+.004,0),D0=DISCO.clone().rotateX(Math.PI/2).translate(0,H/2-.098,0);
 export function celaFixa(bits,esc,dx,dy,desvio=0){const g=new T.Group(),o=new T.Object3D,L=[[GEO.leve,CORPO],[D1,adesivos()[1]],[D0,adesivos()[0]]].map(([q,m],i)=>{const n=new T.InstancedMesh(q,m,6);n.castShadow=!i;n.receiveShadow=i===2;n.userData.solta=()=>n.dispose();g.add(n);return n});
  bits.forEach((b,k)=>{o.position.set(((k/3|0)-.5)*dx,(1-k%3)*dy,0);o.rotation.x=Math.PI/2+(b?0:Math.PI);o.scale.setScalar(esc);o.updateMatrix();for(const n of L)n.setMatrixAt(k,o.matrix);L[0].setColorAt(k,M[NOMES[(desvio+k*3+(k/3|0))%4]].color)});return g}
 
@@ -99,33 +100,22 @@ export function bincarro(){const o=new T.Group(),fixo=new T.Group(),poe=(p,c,tip
 o.traverse(m=>m.frustumCulled=false);Object.assign(o.userData,{rodas,eixos,banco,piloto,corpo});return o}
 
 /* ---- trechos da pista. O começo fica em z=0 e o fim em z=-comprimento ---- */
-export const TRECHO=72,PRANCHA=1.5,FUNDO=-14,NERVURA=9;
+export const TRECHO=72,PRANCHA=1.5,FUNDO=-14,NERVURA=12;
 // na faixa da ponte o chão e a pista somem; na faixa do túnel a pista escurece, com um clarão embaixo de cada arco
-export const ZONA={uG:{value:new T.Vector2(-1e6,-1e6)},uT:{value:new T.Vector2(-1e6,-1e6)},uD:{value:new T.Vector2(-1e6,-1e6)}}; // uD: onde a pista se divide, some só o piso do meio
+export const ZONA={uG:{value:new T.Vector2(-1e6,-1e6)},uT:{value:new T.Vector2(-1e6,-1e6)},uD:{value:new T.Vector2(-1e6,-1e6)},uTc:{value:new T.Color}}; // uD: onde a pista se divide, some só o piso do meio
 // piso: 1 some no meio da pista dividida; 2 é o chão da pista, que muda a cada mundo; 3 é o chão dos dois ramos
 // PISO.uP: onde o piso novo começa, posição na pista, e se cada um dos dois pisos troca a madeira
 export const PISO={uPa:{value:null},uPb:{value:null},uP:{value:new T.Vector4(-1e6,0,0,0)}},VOLTA=28;
-export function zona(m,piso){m.onBeforeCompile=s=>{Object.assign(s.uniforms,ZONA);if(piso>1)Object.assign(s.uniforms,PISO);s.uniforms.uLad=LAD;s.uniforms.uCur=CUR;s.vertexShader='varying float vWZ,vWX;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+export function zona(m,piso){m.onBeforeCompile=s=>{Object.assign(s.uniforms,ZONA);if(piso>1)Object.assign(s.uniforms,PISO);s.uniforms.uPer=PER;s.uniforms.uCur=CUR;s.vertexShader='varying float vWZ,vWX;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 vec4 wz_=vec4(transformed,1.);
 #ifdef USE_INSTANCING
 wz_=instanceMatrix*wz_;
 #endif
-wz_=modelMatrix*wz_;vWZ=wz_.z;vWX=wz_.x;`);s.fragmentShader='varying float vWZ,vWX;uniform vec2 uG,uT,uD;'+(piso>1?'uniform sampler2D uPa,uPb;uniform vec4 uP;':'')+'\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+wz_=modelMatrix*wz_;vWZ=wz_.z;vWX=wz_.x;`);s.fragmentShader='varying float vWZ,vWX;uniform vec2 uG,uT,uD;uniform vec3 uTc;'+(piso>1?'uniform sampler2D uPa,uPb;uniform vec4 uP;':'')+'\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
 if(vWZ<uG.x&&vWZ>uG.y)discard;${piso===1||piso===2?'if(vWZ<uD.x&&vWZ>uD.y)discard;':''}
 ${piso>1?`{float x_=${piso===3?'(vMapUv.x-.02)/1.4':'vWX/8.5+.5'},l_=step(vWZ,uP.x);vec2 u_=vec2(x_,(uP.y-vWZ)/${VOLTA}.);vec4 a_=texture2D(uPa,u_),b_=texture2D(uPb,u_);if(mix(uP.z,uP.w,l_)>.5)diffuseColor.rgb=mix(a_,b_,l_).rgb;
 float f_=uP.x-vWZ;if(f_>0.&&f_<1.7)diffuseColor.rgb=mix(vec3(.02),vec3(.95),mod(floor(x_*10.)+floor(f_/.85),2.));}`:''}
-{float t_=smoothstep(0.,3.,uT.x-vWZ)*smoothstep(0.,3.,vWZ-uT.y)*step(abs(vWX),9.3),b_=.5+.5*cos((uT.x-vWZ)*${(Math.PI*2/NERVURA).toFixed(5)});diffuseColor.rgb*=mix(vec3(1.),vec3(.66,.62,.66)+vec3(.2,.17,.12)*b_*b_,t_);}`)};m.customProgramCacheKey=()=>'zona'+(piso|0);return m}
-const TA=9.3,TB=12.6,TY=-.75;
-export function tunel(celas){const o=new T.Group(),L=TRECHO,nz=36,na=14;
- // paredes: palavras em braille acesas, na ordem certa para quem olha cada lado
- const mapa=tela(1024,1024,(g,w)=>{g.fillStyle='#262d45';g.fillRect(0,0,w,w);const q=['#ffd75e','#ff8f7d','#7fe0a8','#8fc0ff'],u=w/18;celas.forEach((b,i)=>b.forEach((v,k)=>{const x=(i+.5)*w/4+((k/3|0)-.5)*2.1*u,y=w*.6+(k%3-1)*2.1*u;g.fillStyle=v?q[i]:'#465070';if(v){g.shadowColor=q[i];g.shadowBlur=34}g.beginPath();g.arc(x,y,(v?.74:.2)*u,0,7);g.fill();g.shadowBlur=0}))});mapa.wrapS=T.RepeatWrapping;
- for(const l of[-1,1]){const p=[],uv=[],ix=[];for(let i=0;i<=nz;i++)for(let j=0;j<=na;j++){const a=j/na*Math.PI/2,z=-i/nz*L;p.push(l*TA*Math.cos(a),TY+TB*Math.sin(a),z);uv.push(l<0?-z/18:z/18,j/na)}for(let i=0;i<nz;i++)for(let j=0;j<na;j++){const a=i*(na+1)+j,b=a+na+1;ix.push(a,b,a+1,b,b+1,a+1)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);o.add(new T.Mesh(g,new T.MeshBasicMaterial({map:mapa,side:T.DoubleSide,toneMapped:false})))}
- // arcos de luz
- const arco=new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:25},(_,i)=>{const a=i/24*Math.PI;return new T.Vector3((TA-.12)*Math.cos(a),TY+(TB-.12)*Math.sin(a),0)})),48,.13,6),luz=new T.InstancedMesh(arco,new T.MeshBasicMaterial({color:0xffedc2,toneMapped:false}),L/NERVURA+1),m=new T.Matrix4();for(let i=0;i<=L/NERVURA;i++)luz.setMatrixAt(i,m.makeTranslation(0,0,-i*NERVURA));o.add(luz);
- // portais: um arco de tampinhas, alternando 1 e 0
- const n=17,O=new T.Object3D,P=[[GEO.mini,CORPO],[D1,adesivos()[1]],[D0,adesivos()[0]]].map(([g,q])=>{const x=new T.InstancedMesh(g,q,n*2);o.add(x);return x});
- for(let e=0;e<2;e++)for(let i=0;i<n;i++){const a=(i+.35)/(n-.3)*Math.PI;O.position.set((TA+.5)*Math.cos(a),TY+(TB+.5)*Math.sin(a),e?-L-.3:.3);O.rotation.set(Math.PI/2+(i%2?Math.PI:0),0,0);O.scale.setScalar(1.12);O.updateMatrix();for(const q of P)q.setMatrixAt(e*n+i,O.matrix);P[0].setColorAt(e*n+i,M[NOMES[i%4]].color)}
- o.traverse(x=>x.frustumCulled=false);return o}
+{float t_=smoothstep(0.,3.,uT.x-vWZ)*smoothstep(0.,3.,vWZ-uT.y)*step(abs(vWX),9.3),b_=.5+.5*cos((uT.x-vWZ)*${(Math.PI*2/NERVURA).toFixed(5)});diffuseColor.rgb*=mix(vec3(1.),vec3(.5,.49,.55)+vec3(.12)*b_*b_,t_);float x0_=min(abs(vWX),9.3);diffuseColor.rgb+=uTc*t_*(.3*exp(-pow((x0_-3.85)/.3,2.))+.34*exp(-(9.3-x0_)/.9)+.07*exp(-pow(vWX/.8,2.)));}`)};m.customProgramCacheKey=()=>'zona'+(piso|0);return m}
 export function ponte(){const o=new T.Group(),L=TRECHO,n=L/PRANCHA,O=new T.Object3D;
  // palitos de picolé: são o próprio piso. Os riscos marcam as três pistas
  const cor=(g,c)=>{g=g.index?g.toNonIndexed():g;const q=new T.Color(c),a=new Float32Array(g.attributes.position.count*3);for(let i=0;i<a.length;i+=3)q.toArray(a,i);g.setAttribute('color',new T.BufferAttribute(a,3));return g},pg=mergeGeometries([cor(new RoundedBoxGeometry(9.7,.24,PRANCHA-.13,1,.08),0xffffff),...[-.5,.5].map(x=>cor(new T.BoxGeometry(.12,.02,PRANCHA-.2).translate(x*2.55,.121,0),0x9a6a3a))]);
@@ -185,11 +175,13 @@ export function pisos(){const W=512,A=1536,m=W/8.5,giz=(c,t,x,y,s,cor)=>{c.save(
  return[papel,lousa,regua].map(d=>{const t=tela(W,A,d);t.wrapS=T.ClampToEdgeWrapping;t.wrapT=T.RepeatWrapping;return t})}
 function pilhaTurbo(){const o=new T.Group(),g=new T.Group();g.add(malha(new T.CylinderGeometry(.42,.42,1,24),mat(0x14161b,{roughness:.35})),malha(new T.CylinderGeometry(.425,.425,.36,24),mat(0xff8a1f,{roughness:.35}),0,.33),malha(new T.CylinderGeometry(.16,.16,.16,16),M.metal,0,.58));const s=new T.Shape([[.1,.5],[-.3,-.06],[-.04,-.06],[-.12,-.5],[.3,.1],[.04,.1]].map(a=>new T.Vector2(...a)));for(const l of[0,Math.PI]){const r=malha(new T.ExtrudeGeometry(s,{depth:.06,bevelEnabled:false}),mat(0xffd75e,{roughness:.4}));r.scale.setScalar(.72);r.rotation.y=l;r.position.set(0,-.14,l?-.4:.4);g.add(r)}g.rotation.z=-.3;g.scale.setScalar(1.05);o.add(funde(g));return o}
 export function chama(){const g=new T.Group();for(const l of[-1,1])for(const[r,h,c]of[[.24,1.5,0xff7a1a],[.13,1,0xffe680]]){const m=new T.Mesh(new T.ConeGeometry(r,h,14).rotateX(Math.PI/2).translate(0,0,h/2),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.92,toneMapped:false}));m.position.set(l*.5,.7,1.55);g.add(m)}return g}
-/* ---- ladeira: portal com aviso no alto e setas no piso ---- */
-export const DESCE=96,QUEDA=25;
+/* ---- ladeira, subida e montanha-russa: portal com aviso no alto e setas no piso ---- */
+const AVISO={ladeira:['LADEIRA','#df2a22',(g,x)=>{g.moveTo(x-46,46);g.lineTo(x+46,46);g.lineTo(x,122);g.fill()}],subida:['SUBIDA','#139a58',(g,x)=>{g.moveTo(x-46,118);g.lineTo(x+46,118);g.lineTo(x,42);g.fill()}],ondas:['MONTANHA-RUSSA','#1266e3',(g,x)=>{g.lineWidth=17;g.lineCap='round';g.strokeStyle=g.fillStyle;for(let i=0;i<=24;i++)g.lineTo(x-44+i/24*88,82-Math.cos(i/24*Math.PI*4)*-24);g.stroke()}]};
 export function ladeira(){const o=new T.Group(),f=new T.Group();for(const l of[-1,1])f.add(malha(new T.CylinderGeometry(.42,.42,10,6),M.lapis,l*5.7,4.2,0),malha(new T.CylinderGeometry(.44,.44,.5,18),M.metal,l*5.7,9.4,0),malha(new T.CylinderGeometry(.41,.41,.6,18),M.rosa,l*5.7,9.95,0));f.add(malha(caixa(10.6,1.9,.3,.14),M.papel,0,8,0));o.add(funde(f));
- const t=letreiro(10.2,1.6,()=>{},100);o.userData.escreve=()=>t.userData.redesenha((g,w,h)=>{g.fillStyle='#14161b';g.font=fonte(118);g.textAlign='center';g.textBaseline='middle';g.fillText('LADEIRA',w/2,h*.55);g.fillStyle='#df2a22';for(const x of[90,w-90]){g.beginPath();g.moveTo(x-46,46);g.lineTo(x+46,46);g.lineTo(x,122);g.fill()}});t.position.set(0,8,.17);o.add(t);
- const n=11,s=new T.InstancedMesh(new T.PlaneGeometry(7.4,3.2,2,4).rotateX(-Math.PI/2),new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false,map:tela(512,220,(g,w,h)=>{g.fillStyle='#fff';for(const x of[.17,.5,.83]){const c=x*w;g.beginPath();g.moveTo(c-66,h*.72);g.lineTo(c,h*.2);g.lineTo(c+66,h*.72);g.lineTo(c+66,h*.95);g.lineTo(c,h*.43);g.lineTo(c-66,h*.95);g.fill()}})}),n),m=new T.Matrix4();for(let i=0;i<n;i++)s.setMatrixAt(i,m.makeTranslation(0,.02,-9-i*7.4));o.userData.setas=s;for(let i=0;i<n;i++)s.setColorAt(i,new T.Color(1,1,1));o.add(s);o.traverse(x=>x.frustumCulled=false);return o}
+ const t=letreiro(10.2,1.6,()=>{},100);t.material.fog=true;t.position.set(0,8,.17);o.add(t);const n=11,m=new T.Matrix4(),s=new T.InstancedMesh(new T.PlaneGeometry(7.4,3.2,2,6).rotateX(-Math.PI/2),new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,map:tela(512,220,(g,w,h)=>{g.fillStyle='#fff';for(const x of[.17,.5,.83]){const c=x*w;g.beginPath();g.moveTo(c-66,h*.72);g.lineTo(c,h*.2);g.lineTo(c+66,h*.72);g.lineTo(c+66,h*.95);g.lineTo(c,h*.43);g.lineTo(c-66,h*.95);g.fill()}})}),n);o.userData.setas=s;for(let i=0;i<n;i++)s.setColorAt(i,new T.Color(1,1,1));o.add(s);
+ o.userData.escreve=()=>{const[txt,cor,icone]=AVISO[o.userData.tipo];t.userData.redesenha((g,w,h)=>{g.fillStyle='#14161b';g.textAlign='center';g.textBaseline='middle';g.font=fonte(118);const q=g.measureText(txt).width;if(q>w-330)g.font=fonte(118*(w-330)/q);g.fillText(txt,w/2,h*.55);g.fillStyle=cor;for(const x of[82,w-82]){g.beginPath();icone(g,x)}})};
+ o.userData.muda=(tipo,L)=>{if(o.userData.tipo===tipo)return;o.userData.tipo=tipo;for(let i=0;i<n;i++)s.setMatrixAt(i,m.makeTranslation(0,.025,-9-i*(L-22)/(n-1)));s.instanceMatrix.needsUpdate=true;o.userData.escreve()};o.userData.muda('ladeira',96);
+ o.traverse(x=>x.frustumCulled=false);return o}
 
 /* ---- enfeites ao lado da pista ---- */
 function garrafa(){const g=new T.Group(),p=new T.LatheGeometry([[.01,0],[1.1,0],[1.3,.2],[1.3,1.6],[1.18,1.8],[1.3,2],[1.3,3.6],[1.18,3.8],[1.3,4],[1.25,4.9],[.95,5.8],[.55,6.5],[.5,6.8]].map(a=>new T.Vector2(...a)),40);const v=new T.Mesh(p,new T.MeshPhysicalMaterial({color:0xd8f3ff,transparent:true,opacity:.34,roughness:.05,side:T.DoubleSide,depthWrite:false}));v.castShadow=true;g.add(v,malha(new T.CylinderGeometry(1.315,1.315,1.35,40,1,true),CAPAS[1],0,2.8));const t=tampinha('verm','leve');t.scale.setScalar(.72);t.position.y=6.95;g.add(t);return g}
