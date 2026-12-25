@@ -132,7 +132,9 @@ export function ponte(){const o=new T.Group(),L=TRECHO,n=L/PRANCHA,O=new T.Objec
 export const RAIO=9,NP_LOOP=40;
 export function loop(){const o=new T.Group(),C=[0x1266e3,0xf7b500,0xdf2a22,0x139a58].map(c=>new T.Color(c)),pal=new T.InstancedMesh(new RoundedBoxGeometry(8.6,.26,Math.PI*2*RAIO/NP_LOOP-.14,1,.1),new T.MeshStandardMaterial({roughness:.5}),NP_LOOP);pal.castShadow=pal.receiveShadow=true;o.add(pal);
  const mo=[[GEO.leve,M.amar],[D1,adesivos()[1]],[D0,adesivos()[0]]].map(([g,m])=>{const x=new T.InstancedMesh(g,m,14);o.add(x);return x}),f=new T.Group();
- for(const l of[-1,1])f.add(malha(new T.TorusGeometry(RAIO+.1,.2,10,72).rotateY(Math.PI/2).translate(l*4.55,RAIO,0),M.branco),malha(new T.CylinderGeometry(.5,.5,RAIO+3,6),M.lapis,l*5.4,(RAIO+3)/2-1.2,0),malha(new T.CylinderGeometry(.52,.52,.5,18),M.metal,l*5.4,RAIO+2,0),malha(new T.CylinderGeometry(.49,.49,.6,18),M.rosa,l*5.4,RAIO+2.5,0));o.add(funde(f));
+ const poste=(g,l)=>g.add(malha(new T.CylinderGeometry(.5,.5,RAIO+3,6),M.lapis,l*5.4,(RAIO+3)/2-1.2,0),malha(new T.CylinderGeometry(.52,.52,.5,18),M.metal,l*5.4,RAIO+2,0),malha(new T.CylinderGeometry(.49,.49,.6,18),M.rosa,l*5.4,RAIO+2.5,0));
+ for(const l of[-1,1])f.add(malha(new T.TorusGeometry(RAIO+.1,.2,10,72).rotateY(Math.PI/2).translate(l*4.55,RAIO,0),M.branco));poste(f,-1);{const g=new T.Group();poste(g,1);const p=funde(g);o.add(p);o.userData.frente=p} // o lápis do lado da câmera desce para não tapar o carro
+ o.add(funde(f));
  const Q=new T.Object3D,li=(v)=>Math.max(0,Math.min(1,v)),G=Math.PI/180;for(let i=0;i<NP_LOOP;i++)pal.setColorAt(i,C[i%4]);
  // t: ângulo já percorrido; x: pista do carro
  o.userData.roda=(t,tempo)=>{for(let i=0;i<NP_LOOP;i++){const a=(i+.5)/NP_LOOP*Math.PI*2,g=a/G,tg=t/G,nasce=g>235?li((tg-(g-165))/55):1,cai=li((tg-(g+115))/60),e=nasce*(1-cai),r=RAIO+.14+(1-nasce)*5+cai*6;Q.position.set((1-e)*(i%2?3:-3),RAIO-r*Math.cos(a),-r*Math.sin(a));Q.rotation.set(a,0,(1-e)*(i%2?2:-2));Q.scale.setScalar(Math.max(e,.0001));Q.updateMatrix();pal.setMatrixAt(i,Q.matrix)}pal.instanceMatrix.needsUpdate=true;
