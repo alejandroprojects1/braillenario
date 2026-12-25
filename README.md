@@ -22,7 +22,8 @@ As tampinhas são um braille gigante e não substituem a leitura do braille real
 | `index.html` | O jogo (gerado, não edite direto) |
 | `arte/` | Figuras da página inicial (geradas). Chegam depois do texto, para a página abrir logo |
 | `corrida/` | O jogo Bincarro, em um arquivo só (gerado). `previa.webp` é a prévia em movimento do início |
-| `aplicativo/corrida/` | Código do Bincarro. `npm i && node montar.js` gera a página; os veículos ficam em `veiculos.js` e `node fotos.js` tira as fotos deles e a imagem que aparece enquanto o 3D carrega (rode de novo se mudar o começo do jogo, e depois `node montar.js`); `node ambiente.js` calcula a luz do ambiente; `node testar.js` põe um robô para jogar e `node testar-bugs.js` tenta quebrar o jogo. Usa three.js (MIT) e madeira do Poly Haven (CC0) |
+| `aplicativo/corrida/` | Código do Bincarro. `npm i && node montar.js` gera a página; os veículos ficam em `veiculos.js` e `node fotos.js` tira as fotos deles e a imagem que aparece enquanto o 3D carrega (rode de novo se mudar o começo do jogo, e depois `node montar.js`); `node ambiente.js` calcula a luz do ambiente; `som.js` mistura motor, pista, vento, efeitos e as quatro músicas, e `node testar-som.js` grava e mede tudo sem caixa de som; `node testar.js` põe um robô para jogar e `node testar-bugs.js` tenta quebrar o jogo. Usa three.js (MIT) e madeira do Poly Haven (CC0) |
+| `aplicativo/sons.js` | Os sons dos dois jogos, calculados na hora (nenhum arquivo de áudio) |
 | `aplicativo/` | Código do jogo e do leitor. `node montar.js` gera o `index.html`; `node testar-jogo.js <pasta>` joga as 40 fases; `node testar-bugs.js` confere falhas antigas e tamanhos de tela; `node testar.js <pasta>` mede o leitor |
 | `gerador/` | `fases.json` tem as fases. `node apostila.js ../braillenario-apostila.pdf` gera o PDF. `arte_pdf.py` recorta as figuras 3D. `python3 confere.py pt-pt-g1.utb` confere o braille com o Unicode e o liblouis |
 
