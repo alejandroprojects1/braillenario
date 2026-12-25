@@ -85,10 +85,18 @@ export function bincarro(){const o=new T.Group(),fixo=new T.Group(),poe=(p,c,tip
  poe(fixo,'verm','media',.86,0,.72,-.68);poe(fixo,'verm','media',.86,0,.72,.68,Math.PI);
  for(const z of[-.74,.74])fixo.add(malha(new T.CylinderGeometry(.09,.09,1.7,12).rotateZ(Math.PI/2),M.metal,0,.5,z));
  fixo.add(malha(caixa(.62,.16,2.5,.07,2),M.pau,0,.32,0));
- for(const l of[-1,1]){const w=new T.Group();w.position.set(l*.36,.98,-1.36);w.rotation.x=-1.25;w.add(malha(new T.CylinderGeometry(.31,.31,.2,28),M.branco),malha(new T.CylinderGeometry(.17,.17,.06,24),M.tinta,-l*.03,.1,-.04),malha(new T.CylinderGeometry(.055,.055,.03,12),M.branco,-l*.03+.06,.14,-.1));fixo.add(w);poe(fixo,'amar','leve',.2,l*.5,.7,1.42,Math.PI/2)}
+ for(const l of[-1,1]){const w=new T.Group();w.position.set(l*.36,.98,-1.36);w.rotation.x=-1.25;w.add(malha(new T.CylinderGeometry(.31,.31,.2,28),M.branco),malha(new T.CylinderGeometry(.17,.17,.06,24),M.tinta,-l*.03,.1,-.04),malha(new T.CylinderGeometry(.055,.055,.03,12),M.branco,-l*.03+.06,.14,-.1));fixo.add(w)}
  fixo.add(malha(new T.TorusGeometry(.24,.045,8,20,Math.PI).rotateZ(Math.PI),M.tinta,0,.62,-1.545));
  const rodas=[],eixos=[];for(const z of[-.74,.74])for(const l of[-1,1]){const e=new T.Group(),r=new T.Group();e.position.set(l*.98,.5,z);poe(r,'azul','roda',.5,0,0,0,0,-l*Math.PI/2);e.add(r);o.add(e);rodas.push(r);if(z<0)eixos.push(e)}
- const banco=new T.Group(),piloto=tampinha('amar','media');piloto.scale.setScalar(.6);banco.position.set(0,1.42,.62);banco.rotation.x=1.05;banco.add(piloto);o.add(funde(fixo),banco);o.traverse(m=>m.frustumCulled=false);Object.assign(o.userData,{rodas,eixos,banco,piloto});return o}
+ const banco=new T.Group(),piloto=tampinha('amar','media');piloto.scale.setScalar(.6);banco.position.set(0,1.42,.62);banco.rotation.x=1.05;banco.add(piloto);
+ // placa de trás: a marcha em binário, com quatro tampinhas (8, 4, 2, 1). Cada uma vira quando o número muda
+ fixo.add(malha(caixa(1.86,.52,.12,.1),M.branco,0,.66,1.52));const Q=new T.Object3D,ang=[0,0,0,0].map(()=>Math.PI),zero=new T.MeshStandardMaterial({roughness:.6,map:tela(128,128,(g,w)=>{g.fillStyle='#39404d';g.fillRect(0,0,w,w);g.lineWidth=15;g.strokeStyle='#fff';g.beginPath();g.ellipse(w/2,w/2,23,32,0,0,7);g.stroke()})}),placa=[[GEO.leve,M.amar],[D1,adesivos()[1]],[DISCO.clone().scale(1.08,1.08,1).rotateX(Math.PI/2).translate(0,-H/2-.012,0),zero]].map(([g,m],i)=>{const x=new T.InstancedMesh(g,m,4);x.castShadow=!i;return x});
+ // aerofólio de régua: aparece nas marchas altas
+ const asa=new T.Group();{const g=new T.Group();g.add(malha(caixa(2.3,.09,.52,.04,2),mat(0xffd75e,{roughness:.4}),0,1.5,1.5));for(const l of[-1,1])g.add(malha(caixa(.09,.6,.4,.04,2),M.azul,l*1.12,1.5,1.5),malha(caixa(.1,.55,.12,.04,2),M.metal,l*.5,1.22,1.4));for(let i=0;i<9;i++)g.add(malha(new T.BoxGeometry(.035,.012,i%4?.16:.28),M.tinta,-.96+i*.24,1.552,1.66));asa.add(funde(g))}asa.visible=false;
+ const corpo=new T.Group();corpo.add(funde(fixo),banco,...placa,asa);o.add(corpo);
+ o.userData.marcha=(n,dt)=>{let mexeu=dt==null;for(let k=0;k<4;k++){const al=n>>(3-k)&1?0:Math.PI,d=al-ang[k];if(dt==null)ang[k]=al;else if(Math.abs(d)>.001){ang[k]+=d*(1-Math.exp(-9*dt));mexeu=true}}if(mexeu)for(let k=0;k<4;k++){Q.position.set((k-1.5)*.43,.66,1.6+Math.sin(ang[k])*.12);Q.rotation.x=Math.PI/2+ang[k];Q.scale.setScalar(.2);Q.updateMatrix();for(const m of placa)m.setMatrixAt(k,Q.matrix)}if(mexeu)for(const m of placa)m.instanceMatrix.needsUpdate=true;
+  const a=n>=6?1:0,q=asa.userData.q||0,z=dt==null?a:q+(a-q)*(1-Math.exp(-8*dt));asa.userData.q=z;asa.visible=z>.02;asa.scale.set(z,z,z);asa.position.set(0,1.2*(1-z),1.4*(1-z))};o.userData.marcha(1);
+o.traverse(m=>m.frustumCulled=false);Object.assign(o.userData,{rodas,eixos,banco,piloto,corpo});return o}
 
 /* ---- trechos da pista. O começo fica em z=0 e o fim em z=-comprimento ---- */
 export const TRECHO=72,PRANCHA=1.5,FUNDO=-14,NERVURA=9;
