@@ -1,5 +1,6 @@
 // Os veículos: Bincarro, Binmoto e Binbike. Tudo é tampinha, garrafa PET, canudo e palito.
-// Chão em y=0, frente em -z. userData diz ao jogo o que gira, o que inclina e de onde sai o fogo.
+// Chão em y=0, frente em -z. userData diz ao jogo o que gira, o que inclina, de onde sai o fogo e o tamanho do veículo.
+// caixas: [meia largura, de y, até y, de z, até z]. São elas que decidem a batida, por isso acompanham o desenho.
 import * as T from 'three';
 import {padrao,conj,tampinha,malha,caixa,funde,tela,mat,adesivos,chama,M,H,GEO,D1,D0,DISCO,CAPAS,CORES,NOMES} from './modelos.js';
 const PI=Math.PI,cil=(r,h,n=12,r2=r)=>new T.CylinderGeometry(r,r2,h,n);
@@ -30,7 +31,7 @@ export function bincarro(){const o=new T.Group(),fixo=new T.Group(),corpo=new T.
  for(const l of[-1,1]){const g=pet(.25,.72,0x9fe3ff,0,true);g.position.set(l*1.0,1.3,.34);fixo.add(g,malha(caixa(.5,.08,.16,.03,2),M.pau,l*.84,1.08,.62))}
  const rodas=[],eixos=[];for(const z of[-.74,.74])for(const l of[-1,1]){const e=new T.Group(),r=new T.Group();e.position.set(l*.98,.5,z);poe(r,'azul','roda',.5,0,0,0,0,-l*PI/2);e.add(r);o.add(e);rodas.push(r);if(z<0)eixos.push(e)}
  const banco=new T.Group(),piloto=tampinha('amar','media');piloto.scale.setScalar(.6);banco.position.set(0,1.42,.62);banco.rotation.x=1.05;banco.add(piloto);const marcha=painel(fixo,corpo,.66,1.52,1,1.5,1.5,2.3),fogo=chama(1,1.3,1.28,.85);corpo.add(funde(fixo),banco,fogo);o.add(corpo);
- return pronto(o,{rodas,eixos,banco,piloto,corpo,marcha,fogo,raio:.5,larg:1.16,alt:1.42,base:.74,meio:H/2,vira:2.55,empina:1})}
+ return pronto(o,{rodas,eixos,banco,piloto,corpo,marcha,fogo,raio:.5,larg:1.16,alt:1.42,base:.74,frente:1.6,tras:1.65,lado:1.22,topo:2.05,eixo:.74,caixas:[[1.22,.05,1.2,-1.3,1.3],[.62,.35,1.3,-1.6,1.6],[1.22,1.2,1.7,.3,1.2],[.5,1.2,2.05,0,.9]],meio:H/2,vira:2.55,empina:1})}
 
 /* ---- Binmoto: o tanque é uma garrafa PET cheia de tampinhas, e a tampa dela é o farol. As rodas têm 1 de um lado e 0 do outro ---- */
 export function binmoto(){const o=new T.Group(),tomba=new T.Group(),fixo=new T.Group(),corpo=new T.Group(),R=.72;o.add(tomba);
@@ -45,7 +46,7 @@ export function binmoto(){const o=new T.Group(),tomba=new T.Group(),fixo=new T.G
  // garfo de canudos: vira junto com o guidão e a roda da frente
  const garfo=new T.Group(),g=new T.Group();garfo.position.z=-.86;for(const l of[-1,1]){canudo(g,[l*.44,R,-.34],[l*.36,2.02,.12],.065,M.metal);const m=poe(g,'verde','mini',.2,l*.84,2.42,.1,PI/2);m.children[0].castShadow=true;canudo(g,[l*.62,2.06,.14],[l*.8,2.34,.1],.03,M.tinta);poe(g,'verm','mini',.13,l*.82,2.06,.2,0,-l*PI/2)}canudo(g,[-.8,2.06,.2],[.8,2.06,.2],.055,M.metal);g.add(malha(cil(.08,1.02).rotateZ(PI/2),M.metal,0,R,-.34));garfo.add(funde(g));const r1=roda(garfo,R,-.34),r2=roda(tomba,R,1);
  const marcha=painel(fixo,corpo,1.5,1.72,.84,1.98,1.62,1.7),fogo=chama(.68,.54,1.45,.75);corpo.add(funde(fixo),banco,fogo);tomba.add(corpo,garfo);
- return pronto(o,{rodas:[r1,r2],eixos:[garfo],banco,piloto,corpo,tomba,marcha,fogo,raio:R,larg:.3,alt:2.2,base:1,meio:.9,vira:2.2,empina:1.5})}
+ return pronto(o,{rodas:[r1,r2],eixos:[garfo],banco,piloto,corpo,tomba,marcha,fogo,raio:R,larg:.3,alt:2.2,base:1,frente:1.9,tras:1.85,lado:.92,topo:2.8,eixo:1.1,caixas:[[.34,.05,1.5,-1.9,1.75],[.58,.7,2.3,-1.75,-1.1],[.92,1.75,2.55,-.9,-.3],[.88,.35,.95,.3,1.5],[.55,1,2.8,0,.9],[.78,1.25,1.75,1.55,1.9]],meio:.9,vira:2.2,empina:1.5})}
 
 /* ---- Binbike: rodas são o anel que sobra no gargalo, o quadro é de canudos e uma garrafinha PET, e os pedais são tampinhas ---- */
 export function binbike(){const o=new T.Group(),tomba=new T.Group(),fixo=new T.Group(),corpo=new T.Group(),R=.82,ama=mat(0xffc62e,{roughness:.35});o.add(tomba);
@@ -60,4 +61,4 @@ export function binbike(){const o=new T.Group(),tomba=new T.Group(),fixo=new T.G
  // pedivela
  const pedal=new T.Group(),q=new T.Group();pedal.position.set(...BB);poe(q,'azul','leve',.27,.17,0,0,0,-PI/2);for(const l of[-1,1]){q.add(malha(caixa(.05,.36,.07,.02,2),M.metal,l*.3,l*.17,0));poe(q,NOMES[1],'mini',.16,l*.44,l*.34,0)}pedal.add(funde(q));
  const marcha=painel(fixo,corpo,1.76,1.56,.84,2.18,1.5,1.6),fogo=chama(.42,1.04,1.5,.7);corpo.add(funde(fixo),banco,fogo);tomba.add(corpo,garfo,pedal);
- return pronto(o,{rodas:[r1,r2],eixos:[garfo],banco,piloto,corpo,tomba,pedal,marcha,fogo,raio:R,larg:.07,alt:2.26,base:1.08,meio:.95,vira:2.1,empina:1.25})}
+ return pronto(o,{rodas:[r1,r2],eixos:[garfo],banco,piloto,corpo,tomba,pedal,marcha,fogo,raio:R,larg:.07,alt:2.26,base:1.08,frente:1.88,tras:1.88,lado:.76,topo:2.85,eixo:1.08,caixas:[[.14,.05,1.3,-1.9,1.9],[.4,1.3,2.8,-1.2,-.6],[.78,2,2.35,-.9,-.3],[.55,.35,1.1,-.1,.6],[.6,.85,1.3,.3,1.5],[.55,1.7,2.85,0,.9],[.78,1.5,2,1.3,1.75]],meio:.95,vira:2.1,empina:1.25})}
