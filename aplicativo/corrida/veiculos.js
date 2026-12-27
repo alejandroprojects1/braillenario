@@ -27,9 +27,9 @@ function pronto(o,d){o.traverse(m=>m.frustumCulled=false);Object.assign(o.userDa
 /* ---- Bincarro: capô é uma tampa fechada (1), a cabine é uma tampa oca (0), quatro tampas são as rodas e uma tampinha dirige. Duas garrafinhas PET são os foguetes ---- */
 export function bincarro(){const o=new T.Group(),fixo=new T.Group(),corpo=new T.Group();
  poe(fixo,'verm','media',.86,0,.72,-.68);poe(fixo,'verm','media',.86,0,.72,.68,PI);
- for(const z of[-.74,.74])fixo.add(malha(cil(.09,1.7).rotateZ(PI/2),M.metal,0,.5,z));fixo.add(malha(caixa(.62,.16,2.5,.07,2),M.pau,0,.32,0));olhos(fixo,.36,.98,-1.36);boca(fixo,0,.62,-1.545);
+ for(const z of[-.74,.74])fixo.add(malha(cil(.09,1.7).rotateZ(PI/2),M.metal,0,.5,z));fixo.add(malha(caixa(.62,.16,2.5,.07,2),M.pau,0,.32,0));olhos(fixo,.36,.99,-1.47);boca(fixo,0,.62,-1.545);
  for(const l of[-1,1]){const g=pet(.25,.72,0x9fe3ff,0,true);g.position.set(l*1.0,1.3,.34);fixo.add(g,malha(caixa(.5,.08,.16,.03,2),M.pau,l*.84,1.08,.62))}
- const rodas=[],eixos=[];for(const z of[-.74,.74])for(const l of[-1,1]){const e=new T.Group(),r=new T.Group();e.position.set(l*.98,.5,z);poe(r,'azul','roda',.5,0,0,0,0,-l*PI/2);e.add(r);o.add(e);rodas.push(r);if(z<0)eixos.push(e)}
+ const rodas=[],eixos=[];for(const z of[-.74,.74])for(const l of[-1,1]){const e=new T.Group(),r=new T.Group();e.position.set(l*.98,.5,z);poe(r,'azul','roda',.5,0,0,0,0,-l*PI/2);r.rotation.x=-PI/2;/* 1 em pé na abertura */e.add(r);o.add(e);rodas.push(r);if(z<0)eixos.push(e)}
  const banco=new T.Group(),piloto=tampinha('amar','media');piloto.scale.setScalar(.6);banco.position.set(0,1.42,.62);banco.rotation.x=1.05;banco.add(piloto);const marcha=painel(fixo,corpo,.66,1.52,1,1.5,1.5,2.3),fogo=chama(1,1.3,1.28,.85);corpo.add(funde(fixo),banco,fogo);o.add(corpo);
  return pronto(o,{rodas,eixos,banco,piloto,corpo,marcha,fogo,raio:.5,larg:1.16,alt:1.42,base:.74,frente:1.6,tras:1.65,lado:1.22,topo:2.05,eixo:.74,caixas:[[1.22,.05,1.2,-1.3,1.3],[.62,.35,1.3,-1.6,1.6],[1.22,1.2,1.7,.3,1.2],[.5,1.2,2.05,0,.9]],meio:H/2,vira:2.55,empina:1})}
 
